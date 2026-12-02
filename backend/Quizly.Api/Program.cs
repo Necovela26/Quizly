@@ -5,6 +5,8 @@ using Quizly.Api.Games;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ===== 1. SERVICIOS (antes de Build) =====
+
 builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<QuizlyDbContext>(options =>
@@ -15,10 +17,22 @@ builder.Services.AddDbContext<QuizlyDbContext>(options =>
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
-        policy.WithOrigins("http://localhost:4200")
-              .AllowAnyHeader()
+    {
+        if (builder.Environment.IsDevelopment())
+        {
+            // En desarrollo aceptamos cualquier origen para poder probar desde el móvil
+            policy.SetIsOriginAllowed(_ => true);
+        }
+        else
+        {
+            // En producción, solo la web oficial (lo ajustaremos al desplegar)
+            policy.WithOrigins("http://localhost:4200");
+        }
+
+        policy.AllowAnyHeader()
               .AllowAnyMethod()
-              .AllowCredentials()); // SignalR lo necesitará más adelante
+              .AllowCredentials(); // necesario para SignalR
+    });
 });
 
 builder.Services.AddControllers(options =>
@@ -31,6 +45,8 @@ builder.Services.AddSignalR();
 builder.Services.AddSingleton<GameManager>();
 
 var app = builder.Build();
+
+// ===== 2. PROCESAMIENTO DE PETICIONES (después de Build) =====
 
 if (app.Environment.IsDevelopment())
 {
@@ -51,6 +67,7 @@ app.MapGet("/api/health", async (QuizlyDbContext db) =>
         ? Results.Ok(new { status = "ok", database = "connected" })
         : Results.Problem("No se puede conectar con la base de datos", statusCode: 503);
 });
+
 app.MapControllers();
 app.MapHub<GameHub>("/hubs/game");
 
