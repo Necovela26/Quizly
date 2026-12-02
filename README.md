@@ -1,2 +1,90 @@
 # Quizly
-Trivial multijugador en tiempo real con preguntas generadas por IA · Angular + .NET + SignalR
+
+![CI](https://github.com/Necovela26/quizly/actions/workflows/ci.yml/badge.svg?branch=develop)
+
+**Real-time multiplayer quiz game with AI-generated questions.**
+
+Write what you want to practice — *"addition with carrying for 8-year-olds"* — and Quizly generates the questions. Players join from their phones with a 6-digit code and compete live.
+
+> 🚧 **Work in progress.** See the [roadmap](#roadmap) for the current status.
+
+## Roadmap
+
+- [x] **Phase 1** · Project setup, database and CI
+- [ ] **Phase 2** · Quiz editor and sample quizzes
+- [ ] **Phase 3** · Real-time lobby (create game, join with code)
+- [ ] **Phase 4** · Game loop (questions, timer, scoring, leaderboard)
+- [ ] **Phase 5** · AI question generation
+- [ ] **Phase 6** · Polish and deployment
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Angular |
+| Backend | ASP.NET Core (.NET 10) |
+| Real-time | SignalR |
+| Database | PostgreSQL + Entity Framework Core |
+| Infrastructure | Docker Compose, GitHub Actions |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Host["Host screen<br/>(Angular)"] -- SignalR --> API
+    Player["Player phone<br/>(Angular)"] -- SignalR --> API
+    API["ASP.NET Core API<br/>(.NET 10)"] -- EF Core --> DB[("PostgreSQL")]
+    API -. planned .-> AI["AI provider"]
+```
+
+**Key design decision:** the server is the single source of truth. It controls the timer and never sends the correct answer to players until the question ends, so nobody can cheat by inspecting the browser.
+
+## Getting started
+
+### Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [Node.js](https://nodejs.org/) (LTS) and Angular CLI: `npm install -g @angular/cli`
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+
+### Run locally
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/TU_USUARIO/quizly.git
+cd quizly
+
+# 2. Start the database
+docker compose up -d
+
+# 3. Start the API (http://localhost:5002)
+dotnet run --project backend/Quizly.Api
+
+# 4. In another terminal, start the frontend (http://localhost:4200)
+cd frontend
+npm install
+ng serve
+```
+
+Open http://localhost:4200 — you should see **Conectado ✅**.
+
+### Run tests
+
+```bash
+dotnet test Quizly.slnx
+cd frontend && npm test -- --watch=false
+```
+
+## Troubleshooting
+
+**The app shows "Sin conexión" / the health check returns 503**
+The database runs on port **5433** (not the default 5432) to avoid conflicts with a local PostgreSQL installation. Make sure the container is running with `docker ps`.
+
+## Workflow
+
+- **Branching:** GitFlow (`main`, `develop`, `feature/*`, `release/*`, `hotfix/*`)
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/)
+
+## License
+
+[MIT](LICENSE)
