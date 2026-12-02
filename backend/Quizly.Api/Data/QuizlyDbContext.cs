@@ -1,9 +1,16 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Quizly.Api.Domain;
 
-namespace Quizly.Api.Data
+namespace Quizly.Api.Data;
+
+public class QuizlyDbContext(DbContextOptions<QuizlyDbContext> options) : DbContext(options)
 {
-    public class QuizlyDbContext(DbContextOptions<QuizlyDbContext> options) : DbContext(options)
+    public DbSet<Quiz> Quizzes => Set<Quiz>();
+    public DbSet<Question> Questions => Set<Question>();
+    public DbSet<AnswerOption> AnswerOptions => Set<AnswerOption>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // En la fase 2 añadiremos aquí Quizzes, Questions y Options
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(QuizlyDbContext).Assembly);
     }
 }
