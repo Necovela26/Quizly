@@ -1,0 +1,95 @@
+[
+  {
+    "title": "Geografía de España",
+    "description": "Capitales, montañas y mares",
+    "questions": [
+      {
+        "text": "¿Cuál es el pico más alto de España?",
+        "options": [ "Mulhacén", "Aneto", "Teide", "Veleta" ],
+        "correctIndex": 2
+      },
+      {
+        "text": "¿Cuántas comunidades autónomas tiene España?",
+        "options": [ "15", "17", "19", "21" ],
+        "correctIndex": 1
+      },
+      {
+        "text": "¿En qué comunidad autónoma está Sevilla?",
+        "options": [ "Andalucía", "Extremadura", "Murcia", "Castilla-La Mancha" ],
+        "correctIndex": 0
+      },
+      {
+        "text": "¿Cuál es la capital de Cantabria?",
+        "options": [ "Oviedo", "Bilbao", "Logroño", "Santander" ],
+        "correctIndex": 3
+      },
+      {
+        "text": "¿Qué mar baña la costa de Valencia?",
+        "options": [ "Cantábrico", "Mediterráneo", "Atlántico", "Mar del Norte" ],
+        "correctIndex": 1
+      }
+    ]
+  },
+  {
+    "title": "Ciencia básica",
+    "description": "Química, astronomía y cuerpo humano",
+    "questions": [
+      {
+        "text": "¿Cuál es el símbolo químico del oro?",
+        "options": [ "Ag", "Or", "Au", "Go" ],
+        "correctIndex": 2
+      },
+      {
+        "text": "¿Cuál es el planeta más grande del sistema solar?",
+        "options": [ "Júpiter", "Saturno", "Neptuno", "Tierra" ],
+        "correctIndex": 0
+      },
+      {
+        "text": "¿A qué temperatura hierve el agua al nivel del mar?",
+        "options": [ "90 °C", "80 °C", "120 °C", "100 °C" ],
+        "correctIndex": 3
+      },
+      {
+        "text": "¿Cuántos huesos tiene el cuerpo de un adulto?",
+        "options": [ "150", "206", "300", "412" ],
+        "correctIndex": 1
+      },
+      {
+        "text": "¿Qué gas absorben las plantas para hacer la fotosíntesis?",
+        "options": [ "Oxígeno", "Nitrógeno", "Dióxido de carbono", "Helio" ],
+        "correctIndex": 2
+      }
+    ]
+  },
+  {
+    "title": "Sumas con llevadas",
+    "description": "Repaso de matemáticas para 3º de primaria",
+    "questions": [
+      {
+        "text": "27 + 15 = ?",
+        "options": [ "32", "42", "41", "52" ],
+        "correctIndex": 1
+      },
+      {
+        "text": "38 + 46 = ?",
+        "options": [ "84", "74", "82", "94" ],
+        "correctIndex": 0
+      },
+      {
+        "text": "159 + 27 = ?",
+        "options": [ "176", "196", "185", "186" ],
+        "correctIndex": 3
+      },
+      {
+        "text": "245 + 168 = ?",
+        "options": [ "403", "313", "413", "423" ],
+        "correctIndex": 2
+      },
+      {
+        "text": "99 + 99 = ?",
+        "options": [ "188", "198", "199", "208" ],
+        "correctIndex": 1
+      }
+    ]
+  }
+]
