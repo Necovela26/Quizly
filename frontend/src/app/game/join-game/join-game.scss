@@ -1,0 +1,61 @@
+.join {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.card {
+  padding: 1.5rem;
+  background: white;
+  border: 1px solid #e3e6ef;
+  border-radius: 16px;
+}
+
+.center {
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: 1.25rem;
+  font-size: 1.5rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+
+  span {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  input {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #d0d4e0;
+    border-radius: 8px;
+    font: inherit;
+  }
+}
+
+.code-input {
+  font-size: 2rem !important;
+  text-align: center;
+  letter-spacing: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 1.1rem;
+}
+
+.big-emoji {
+  margin: 0;
+  font-size: 3rem;
+}
+
+.hint {
+  color: #8a90a6;
+}

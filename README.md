@@ -12,7 +12,7 @@ Write what you want to practice — *"addition with carrying for 8-year-olds"* �
 
 - [x] **Phase 1** · Project setup, database and CI
 - [x] **Phase 2** · Quiz editor and sample quizzes
-- [ ] **Phase 3** · Real-time lobby (create game, join with code)
+- [x] **Phase 3** · Real-time lobby (create game, join with code)
 - [ ] **Phase 4** · Game loop (questions, timer, scoring, leaderboard)
 - [ ] **Phase 5** · AI question generation
 - [ ] **Phase 6** · Polish and deployment
@@ -76,6 +76,15 @@ Open http://localhost:4200 — you should see **Conectado ✅**.
 dotnet test Quizly.slnx
 cd frontend && npm test -- --watch=false
 ```
+
+### Play from your phone (same Wi-Fi)
+
+1. Find your computer's local IP: `ipconfig` → IPv4 Address (e.g. `192.168.1.35`)
+2. Start the frontend with `ng serve --host 0.0.0.0`
+3. On the computer, open `http://192.168.1.35:4200` and start a game
+4. On the phone, open `http://192.168.1.35:4200/play` and enter the code
+
+If the phone can't connect, allow ports `4200` and `5002` for private networks in the firewall.
 
 ## Troubleshooting
 

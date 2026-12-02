@@ -1,0 +1,56 @@
+<section class="join">
+  @if (joined(); as joined) {
+
+    @if (closedReason(); as reason) {
+      <!-- Estado 3: la partida se ha cerrado -->
+      <div class="card center">
+        <p class="big-emoji">👋</p>
+        <h1>Partida cerrada</h1>
+        <p>{{ reason }}</p>
+        <button type="button" class="btn btn-primary" (click)="leave()">
+          Unirme a otra partida
+        </button>
+      </div>
+    } @else {
+      <!-- Estado 2: dentro, esperando a que empiece -->
+      <div class="card center">
+        <p class="big-emoji">🎉</p>
+        <h1>¡Estás dentro, {{ joined.nickname }}!</h1>
+        <p>{{ joined.quizTitle }}</p>
+        <p class="hint">Mira la pantalla principal: la partida empezará enseguida.</p>
+        <p class="hint">Jugadores conectados: {{ players().length }}</p>
+      </div>
+    }
+
+  } @else {
+    <!-- Estado 1: formulario para unirse -->
+    <form class="card" [formGroup]="form" (ngSubmit)="join()">
+      <h1>Unirse a una partida</h1>
+
+      <label class="field">
+        <span>Código de la partida</span>
+        <input type="text" inputmode="numeric" maxlength="6" autocomplete="off"
+               formControlName="code" placeholder="000000" class="code-input" />
+        @if (form.controls.code.touched && form.controls.code.invalid) {
+          <small class="error">El código tiene 6 números.</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Tu apodo</span>
+        <input type="text" maxlength="20" autocomplete="off" formControlName="nickname" />
+        @if (form.controls.nickname.touched && form.controls.nickname.invalid) {
+          <small class="error">Escribe un apodo de máximo 20 caracteres.</small>
+        }
+      </label>
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      <button type="submit" class="btn btn-primary" [disabled]="joining()">
+        {{ joining() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+  }
+</section>

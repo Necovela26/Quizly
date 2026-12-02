@@ -22,6 +22,7 @@
         </div>
 
         <div class="actions">
+          <a [routerLink]="['/host', quiz.id]" class="btn btn-primary">Jugar</a>
           <a [routerLink]="['/quizzes', quiz.id, 'edit']" class="btn">Editar</a>
           <button type="button" class="btn btn-danger" (click)="delete(quiz)">Borrar</button>
         </div>
