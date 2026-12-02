@@ -1,9 +1,15 @@
-<main>
-  <h1>Quizly</h1>
+<header class="app-header">
+  <a routerLink="/quizzes" class="logo">Quizly</a>
 
-  @switch (state()) {
-    @case ('checking') { <p>Comprobando conexión…</p> }
-    @case ('connected') { <p>Conectado ✅</p> }
-    @case ('error') { <p>Sin conexión con el servidor ❌</p> }
-  }
+  <span class="status" [class]="state()">
+    @switch (state()) {
+      @case ('checking') { Comprobando conexión… }
+      @case ('connected') { Conectado ✅ }
+      @case ('error') { Sin conexión con el servidor ❌ }
+    }
+  </span>
+</header>
+
+<main class="app-main">
+  <router-outlet />
 </main>
