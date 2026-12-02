@@ -1,1 +1,54 @@
-/* You can add global styles to this file, and also import other style files */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: #f5f6fa;
+  color: #1f2333;
+}
+
+h1, h2, h3 {
+  margin: 0;
+}
+
+.btn {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px solid #d0d4e0;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: #eef0f6;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background: #5b4cdb;
+  border-color: #5b4cdb;
+  color: white;
+
+  &:hover {
+    background: #4a3cc4;
+  }
+}
+
+.btn-danger {
+  color: #c0392b;
+  border-color: #f0c2bd;
+}
+
+.error {
+  color: #c0392b;
+}

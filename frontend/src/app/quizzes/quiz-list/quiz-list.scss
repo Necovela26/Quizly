@@ -1,0 +1,39 @@
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.quiz-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  margin-bottom: 0.75rem;
+  background: white;
+  border: 1px solid #e3e6ef;
+  border-radius: 12px;
+
+  h2 {
+    font-size: 1.125rem;
+  }
+}
+
+.description {
+  margin: 0.25rem 0 0;
+  color: #555b70;
+}
+
+.meta {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: #8a90a6;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
