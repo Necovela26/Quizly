@@ -1,12 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Quizly.Api.Data;
+using Quizly.Api.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<QuizlyDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Quizly")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Quizly"))
+           .UseAsyncSeeding(async (context, _, cancellationToken) =>
+               await SampleQuizSeeder.SeedAsync(context, cancellationToken)));
 
 builder.Services.AddCors(options =>
 {
