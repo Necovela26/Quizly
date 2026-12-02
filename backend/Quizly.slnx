@@ -1,6 +1,0 @@
-<Solution>
-  <Folder Name="/backend/">
-    <Project Path="backend/Quizly.Api/Quizly.Api.csproj" />
-    <Project Path="backend/Quizly.Tests/Quizly.Tests.csproj" />
-  </Folder>
-</Solution>
