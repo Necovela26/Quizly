@@ -1,6 +1,6 @@
 # Quizly
 
-![CI](https://github.com/Necovela26/quizly/actions/workflows/ci.yml/badge.svg?branch=develop)
+[![CI](https://github.com/Necovela26/Quizly/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Necovela26/Quizly/actions/workflows/ci.yml)
 
 **Real-time multiplayer quiz game with AI-generated questions.**
 
@@ -51,8 +51,8 @@ flowchart LR
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/TU_USUARIO/quizly.git
-cd quizly
+git clone https://github.com/Necovela26/Quizly.git
+cd Quizly
 
 # 2. Start the database
 docker compose up -d
