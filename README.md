@@ -11,7 +11,7 @@ Write what you want to practice — *"addition with carrying for 8-year-olds"* �
 ## Roadmap
 
 - [x] **Phase 1** · Project setup, database and CI
-- [ ] **Phase 2** · Quiz editor and sample quizzes
+- [x] **Phase 2** · Quiz editor and sample quizzes
 - [ ] **Phase 3** · Real-time lobby (create game, join with code)
 - [ ] **Phase 4** · Game loop (questions, timer, scoring, leaderboard)
 - [ ] **Phase 5** · AI question generation
