@@ -6,6 +6,7 @@ namespace Quizly.Api.Games;
 public class GameManager
 {
     public const int MaxNicknameLength = 20;
+    public static readonly TimeSpan HostGracePeriod = TimeSpan.FromSeconds(30);
 
     // código de partida → partida
     private readonly ConcurrentDictionary<string, GameSession> _games = new();
@@ -52,27 +53,80 @@ public class GameManager
 
     public DisconnectResult? Disconnect(string connectionId)
     {
-        // Si la conexión no estaba en ninguna partida, no hay nada que hacer
         if (!_connections.TryRemove(connectionId, out var code))
             return null;
 
         if (!_games.TryGetValue(code, out var session))
             return null;
 
-        // Si se va el host, se cierra la partida entera
         if (session.HostConnectionId == connectionId)
         {
-            _games.TryRemove(code, out _);
-
-            foreach (var player in session.Players)
-                _connections.TryRemove(player.ConnectionId, out _);
-
+            // No cerramos todavía: le damos tiempo al host para volver
+            session.MarkHostDisconnected(DateTime.UtcNow);
             return new DisconnectResult(session, WasHost: true);
         }
 
-        // Si se va un jugador, solo se le quita de la lista
         session.RemovePlayer(connectionId);
         return new DisconnectResult(session, WasHost: false);
+    }
+
+    public GameSession ReconnectHost(string code, Guid hostToken, string connectionId)
+    {
+        if (_connections.ContainsKey(connectionId))
+            throw new GameException("Ya estás en una partida.");
+
+        // Mismo mensaje si no existe o si el token no coincide: no damos pistas
+        if (!_games.TryGetValue(code?.Trim() ?? "", out var session) || session.HostToken != hostToken)
+            throw new GameException("No se ha podido recuperar la partida.");
+
+        // Si el servidor aún no se había enterado de que la conexión antigua se cortó,
+        // la "soltamos" ya, para que al enterarse no marque al host como desconectado
+        _connections.TryRemove(session.HostConnectionId, out _);
+
+        session.ReconnectHost(connectionId);
+        _connections[connectionId] = session.Code;
+
+        return session;
+    }
+
+    // El host cierra la partida a propósito: se cierra al momento
+    public GameSession? CloseGame(string connectionId)
+    {
+        if (!_connections.TryGetValue(connectionId, out var code)
+            || !_games.TryGetValue(code, out var session)
+            || session.HostConnectionId != connectionId)
+        {
+            return null; // no es el host de ninguna partida
+        }
+
+        RemoveGame(session);
+        return session;
+    }
+
+    // Cierra las partidas cuyo host lleva fuera más del tiempo de cortesía
+    public IReadOnlyList<GameSession> CloseAbandonedGames(DateTime now)
+    {
+        var closed = new List<GameSession>();
+
+        foreach (var session in _games.Values)
+        {
+            if (session.HostDisconnectedAt is { } since && now - since >= HostGracePeriod)
+            {
+                RemoveGame(session);
+                closed.Add(session);
+            }
+        }
+
+        return closed;
+    }
+
+    private void RemoveGame(GameSession session)
+    {
+        _games.TryRemove(session.Code, out _);
+        _connections.TryRemove(session.HostConnectionId, out _);
+
+        foreach (var player in session.Players)
+            _connections.TryRemove(player.ConnectionId, out _);
     }
 
     public GameSession? GetGame(string code) => _games.GetValueOrDefault(code);
