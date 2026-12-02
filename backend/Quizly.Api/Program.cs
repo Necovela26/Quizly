@@ -43,6 +43,7 @@ builder.Services.AddControllers(options =>
 
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<GameManager>();
+builder.Services.AddHostedService<AbandonedGamesCleaner>();
 
 var app = builder.Build();
 
