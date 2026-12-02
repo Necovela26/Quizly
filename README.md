@@ -39,6 +39,8 @@ flowchart LR
 
 **Key design decision:** the server is the single source of truth. It controls the timer and never sends the correct answer to players until the question ends, so nobody can cheat by inspecting the browser.
 
+**Game state in memory:** active games live in memory, not in the database. A game lasts a few minutes and changes many times per second, so memory is much faster, and losing an unfinished game on a restart is acceptable. To run several server instances, the state would move to Redis and SignalR would use the Redis backplane.
+
 ## Getting started
 
 ### Prerequisites
