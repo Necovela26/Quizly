@@ -8,10 +8,35 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
     private readonly Dictionary<string, Player> _players = [];
 
     public string Code { get; } = code;
-    public string HostConnectionId { get; } = hostConnectionId;
     public Guid QuizId { get; } = quizId;
     public string QuizTitle { get; } = quizTitle;
     public GameStatus Status { get; private set; } = GameStatus.Lobby;
+
+    // Pase secreto del host para poder volver si se desconecta
+    public Guid HostToken { get; } = Guid.NewGuid();
+
+    // Cambia cuando el host se reconecta con una conexión nueva
+    public string HostConnectionId { get; private set; } = hostConnectionId;
+
+    // null = el host está conectado; con valor = desde cuándo está fuera
+    public DateTime? HostDisconnectedAt { get; private set; }
+
+    public void MarkHostDisconnected(DateTime now)
+    {
+        lock (_lock)
+        {
+            HostDisconnectedAt = now;
+        }
+    }
+
+    public void ReconnectHost(string connectionId)
+    {
+        lock (_lock)
+        {
+            HostConnectionId = connectionId;
+            HostDisconnectedAt = null;
+        }
+    }
 
     // Devuelve una copia de la lista, en orden de llegada
     public IReadOnlyList<Player> Players

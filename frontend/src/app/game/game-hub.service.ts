@@ -25,6 +25,18 @@ export class GameHubService {
     return connection.invoke<JoinGameResult>('JoinGame', code, nickname);
   }
 
+  async reconnectHost(code: string, hostToken: string): Promise<GameCreated> {
+    const connection = await this.connect();
+    this.resetState();
+    return connection.invoke<GameCreated>('ReconnectHost', code, hostToken);
+}
+
+async closeGame(): Promise<void> {
+    if (this.connection?.state === HubConnectionState.Connected) {
+        await this.connection.invoke('CloseGame');
+    }
+}
+
   async disconnect(): Promise<void> {
     await this.connection?.stop();
     this.connection = undefined;

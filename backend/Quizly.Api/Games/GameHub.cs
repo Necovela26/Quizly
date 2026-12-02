@@ -23,7 +23,7 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db) : Hub<IGameCli
 
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(session.Code));
 
-        return new GameCreatedResponse(session.Code, session.QuizTitle);
+        return new GameCreatedResponse(session.Code, session.QuizTitle, session.HostToken);
     }
 
     // Un jugador se une con el código y su apodo
@@ -40,20 +40,38 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db) : Hub<IGameCli
         return new JoinGameResponse(session.Code, session.QuizTitle, player.Nickname);
     }
 
+    // El host vuelve tras recargar la página
+    public async Task<GameCreatedResponse> ReconnectHost(string code, Guid hostToken)
+    {
+        var session = RunGameAction(() =>
+            gameManager.ReconnectHost(code, hostToken, Context.ConnectionId));
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(session.Code));
+
+        // Le enviamos la lista actual de jugadores, que ha podido cambiar mientras estaba fuera
+        await Clients.Caller.PlayersChanged(ToDtos(session.Players));
+
+        return new GameCreatedResponse(session.Code, session.QuizTitle, session.HostToken);
+    }
+
+    // El host cierra la partida a propósito
+    public async Task CloseGame()
+    {
+        var session = gameManager.CloseGame(Context.ConnectionId);
+
+        if (session is not null)
+            await Clients.Group(GroupName(session.Code)).GameClosed("El anfitrión ha cerrado la partida.");
+    }
+
     // SignalR lo llama solo cuando alguien se desconecta
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var result = gameManager.Disconnect(Context.ConnectionId);
 
-        if (result is not null)
-        {
-            var group = Clients.Group(GroupName(result.Session.Code));
-
-            if (result.WasHost)
-                await group.GameClosed("El anfitrión ha cerrado la partida.");
-            else
-                await group.PlayersChanged(ToDtos(result.Session.Players));
-        }
+        // Si se va un jugador, avisamos de la nueva lista.
+        // Si se va el host, no hacemos nada: tiene 30 segundos para volver.
+        if (result is { WasHost: false })
+            await Clients.Group(GroupName(result.Session.Code)).PlayersChanged(ToDtos(result.Session.Players));
 
         await base.OnDisconnectedAsync(exception);
     }
@@ -71,7 +89,7 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db) : Hub<IGameCli
         }
     }
 
-    private static string GroupName(string code) => $"game-{code}";
+    public static string GroupName(string code) => $"game-{code}";
 
     private static List<PlayerDto> ToDtos(IEnumerable<Player> players) =>
         players.Select(p => new PlayerDto(p.Nickname)).ToList();

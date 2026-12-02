@@ -1,7 +1,7 @@
 ﻿namespace Quizly.Api.Games;
 
 // Respuestas a los métodos del hub
-public record GameCreatedResponse(string Code, string QuizTitle);
+public record GameCreatedResponse(string Code, string QuizTitle, Guid HostToken);
 public record JoinGameResponse(string Code, string QuizTitle, string Nickname);
 
 // Lo que ven los demás de un jugador (sin su ConnectionId)
