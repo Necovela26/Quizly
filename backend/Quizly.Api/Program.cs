@@ -20,6 +20,12 @@ builder.Services.AddCors(options =>
               .AllowCredentials()); // SignalR lo necesitará más adelante
 });
 
+builder.Services.AddControllers(options =>
+{
+    // La validación la hace QuizRequestValidator, con nuestros mensajes en español
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+});
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -41,5 +47,6 @@ app.MapGet("/api/health", async (QuizlyDbContext db) =>
         ? Results.Ok(new { status = "ok", database = "connected" })
         : Results.Problem("No se puede conectar con la base de datos", statusCode: 503);
 });
+app.MapControllers();
 
 app.Run();
