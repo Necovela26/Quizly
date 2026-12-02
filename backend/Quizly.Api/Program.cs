@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Quizly.Api.Data;
 using Quizly.Api.Data.Seed;
+using Quizly.Api.Games;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,9 @@ builder.Services.AddControllers(options =>
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 });
 
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<GameManager>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -48,5 +52,6 @@ app.MapGet("/api/health", async (QuizlyDbContext db) =>
         : Results.Problem("No se puede conectar con la base de datos", statusCode: 503);
 });
 app.MapControllers();
+app.MapHub<GameHub>("/hubs/game");
 
 app.Run();
