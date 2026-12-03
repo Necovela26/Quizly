@@ -4,6 +4,9 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
 {
     public const int MaxPlayers = 50;
 
+    // Margen para aceptar respuestas que llegan un poco tarde por la red
+    public static readonly TimeSpan AnswerTolerance = TimeSpan.FromMilliseconds(500);
+
     private readonly Lock _lock = new();
 
     // Jugadores por ConnectionId (cambia si el jugador se reconecta)
@@ -167,7 +170,7 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
     {
         lock (_lock)
         {
-            if (Status != GameStatus.QuestionActive || now > QuestionEndsAt)
+            if (Status != GameStatus.QuestionActive || now > QuestionEndsAt + AnswerTolerance)
                 throw new GameException("Se ha acabado el tiempo.");
 
             if (!_players.TryGetValue(connectionId, out var player))
@@ -239,7 +242,8 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
     {
         lock (_lock)
         {
-            return Status == GameStatus.QuestionActive && now >= QuestionEndsAt;
+            // Esperamos el margen antes de cerrar, para que las respuestas justas puedan llegar
+            return Status == GameStatus.QuestionActive && now >= QuestionEndsAt + AnswerTolerance;
         }
     }
 
