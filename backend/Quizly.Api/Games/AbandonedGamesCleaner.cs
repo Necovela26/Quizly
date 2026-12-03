@@ -20,9 +20,16 @@ public class AbandonedGamesCleaner(
             {
                 logger.LogInformation("Game {Code} closed: the host did not come back", session.Code);
 
-                await hubContext.Clients
-                    .Group(GameHub.GroupName(session.Code))
-                    .GameClosed("El anfitrión se ha desconectado y no ha vuelto.");
+                try
+                {
+                    await hubContext.Clients
+                        .Group(GameHub.GroupName(session.Code))
+                        .GameClosed("El anfitrión se ha desconectado y no ha vuelto.");
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Error notifying the closing of game {Code}", session.Code);
+                }
             }
         }
     }
