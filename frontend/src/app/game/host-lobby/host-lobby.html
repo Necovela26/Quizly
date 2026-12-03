@@ -1,35 +1,116 @@
-<section class="lobby">
+<section class="host">
   @if (error()) {
     <p class="error">{{ error() }}</p>
     <a routerLink="/quizzes" class="btn">Volver</a>
   } @else {
     @if (game(); as game) {
-      <p class="quiz-title">{{ game.quizTitle }}</p>
+      @switch (phase()) {
 
-      <div class="join-info">
-        <p>Entra en <strong>{{ joinUrl }}</strong> e introduce el código:</p>
-        <p class="code">{{ game.code.slice(0, 3) }} {{ game.code.slice(3) }}</p>
-      </div>
+        <!-- ===== Sala de espera ===== -->
+        @case ('lobby') {
+          <p class="quiz-title">{{ game.quizTitle }}</p>
 
-      <div class="players-header">
-        <h2>Jugadores</h2>
-        <span class="count">{{ players().length }}</span>
-      </div>
+          <div class="join-info">
+            <p>Entra en <strong>{{ joinUrl }}</strong> e introduce el código:</p>
+            <p class="code">{{ game.code.slice(0, 3) }} {{ game.code.slice(3) }}</p>
+          </div>
 
-      <ul class="players">
-        @for (player of players(); track player.nickname) {
-          <li class="player">{{ player.nickname }}</li>
-        } @empty {
-          <li class="waiting">Esperando jugadores…</li>
+          <div class="players-header">
+            <h2>Jugadores</h2>
+            <span class="count">{{ players().length }}</span>
+          </div>
+
+          <ul class="players">
+            @for (player of players(); track player.nickname) {
+              <li class="player">{{ player.nickname }}</li>
+            } @empty {
+              <li class="waiting">Esperando jugadores…</li>
+            }
+          </ul>
+
+          <div class="footer">
+            <a routerLink="/quizzes" class="btn">Cerrar partida</a>
+            <button type="button" class="btn btn-primary"
+                    (click)="startGame()" [disabled]="players().length === 0">
+              Empezar partida
+            </button>
+          </div>
         }
-      </ul>
 
-      <div class="footer">
-        <a routerLink="/quizzes" class="btn">Cerrar partida</a>
-        <button type="button" class="btn btn-primary" disabled title="Llegará en la fase 4">
-          Empezar partida
-        </button>
-      </div>
+        <!-- ===== Pregunta en curso ===== -->
+        @case ('question') {
+          @if (question(); as q) {
+            <div class="question-top">
+              <span>Pregunta {{ q.number }} de {{ q.total }}</span>
+              <span class="countdown" [class.urgent]="secondsLeft() <= 5">{{ secondsLeft() }}</span>
+              <span>{{ answerCount()?.answered ?? 0 }} / {{ answerCount()?.total ?? 0 }} respuestas</span>
+            </div>
+
+            <h1 class="question-text">{{ q.text }}</h1>
+
+            <div class="answers-grid">
+              @for (option of q.options; track $index) {
+                <div class="answer-tile answer-{{ $index }}">
+                  <span class="letter">{{ letters[$index] }}</span>
+                  <span>{{ option }}</span>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <!-- ===== Resultados de la pregunta ===== -->
+        @case ('results') {
+          @if (question(); as q) {
+            @if (results(); as r) {
+              <h1 class="question-text">{{ q.text }}</h1>
+
+              <div class="results-list">
+                @for (option of q.options; track $index) {
+                  <div class="result-row answer-{{ $index }}" [class.wrong]="$index !== r.correctIndex">
+                    <span class="letter">{{ letters[$index] }}</span>
+                    <span class="option-text">{{ option }}</span>
+                    <div class="bar">
+                      <div class="bar-fill" [style.width]="barWidth(r.optionCounts[$index])"></div>
+                    </div>
+                    <span class="votes">{{ r.optionCounts[$index] }}</span>
+                    <span class="check">{{ $index === r.correctIndex ? '✓' : '' }}</span>
+                  </div>
+                }
+              </div>
+
+              <h2 class="ranking-title">Clasificación</h2>
+              <ol class="ranking">
+                @for (entry of r.ranking; track entry.nickname) {
+                  <li>
+                    <span>{{ $index + 1 }}. {{ entry.nickname }}</span>
+                    <span>{{ entry.score }} pts</span>
+                  </li>
+                }
+              </ol>
+
+              <div class="footer">
+                <button type="button" class="btn btn-primary" (click)="nextQuestion()">
+                  {{ r.isLastQuestion ? 'Ver podio 🏆' : 'Siguiente pregunta →' }}
+                </button>
+              </div>
+            }
+          }
+        }
+
+        <!-- ===== Fin de la partida ===== -->
+        @case ('finished') {
+          <h1 class="final-title">🏆 ¡Fin de la partida!</h1>
+          <app-podium [ranking]="finalRanking()" />
+          <div class="footer">
+            <a routerLink="/quizzes" class="btn btn-primary">Volver a mis quizzes</a>
+          </div>
+        }
+      }
+
+      @if (actionError()) {
+        <p class="error">{{ actionError() }}</p>
+      }
     } @else {
       <p>Creando partida…</p>
     }
