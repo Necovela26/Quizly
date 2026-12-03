@@ -120,6 +120,52 @@ public class GameManager
         return closed;
     }
 
+    // ===== Juego =====
+
+    // Devuelve la partida de la que esta conexión es host (o error si no lo es)
+    public GameSession GetHostedGame(string connectionId)
+    {
+        if (_connections.TryGetValue(connectionId, out var code)
+            && _games.TryGetValue(code, out var session)
+            && session.HostConnectionId == connectionId)
+        {
+            return session;
+        }
+
+        throw new GameException("Solo el anfitrión puede hacer esto.");
+    }
+
+    public (GameSession Session, AnswerReceived Answer) SubmitAnswer(string connectionId, int optionIndex, DateTime now)
+    {
+        if (!_connections.TryGetValue(connectionId, out var code)
+            || !_games.TryGetValue(code, out var session))
+        {
+            throw new GameException("No estás en ninguna partida.");
+        }
+
+        var answer = session.SubmitAnswer(connectionId, optionIndex, now);
+        return (session, answer);
+    }
+
+    // Termina las preguntas a las que se les ha acabado el tiempo
+    public IReadOnlyList<(GameSession Session, QuestionResults Results)> EndExpiredQuestions(DateTime now)
+    {
+        var ended = new List<(GameSession, QuestionResults)>();
+
+        foreach (var session in _games.Values)
+        {
+            if (!session.IsQuestionExpired(now))
+                continue;
+
+            // Puede devolver null si justo acaban de responder todos y ya se terminó
+            var results = session.EndQuestion();
+            if (results is not null)
+                ended.Add((session, results));
+        }
+
+        return ended;
+    }
+
     private void RemoveGame(GameSession session)
     {
         _games.TryRemove(session.Code, out _);
