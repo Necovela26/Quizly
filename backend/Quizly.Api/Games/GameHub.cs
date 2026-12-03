@@ -6,7 +6,8 @@ namespace Quizly.Api.Games;
 
 public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier notifier) : Hub<IGameClient>
 {
-    // El host crea una partida a partir de un quiz
+    // ===== Sala de espera =====
+
     public async Task<GameCreatedResponse> CreateGame(Guid quizId)
     {
         var quiz = await db.Quizzes
@@ -26,46 +27,68 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
         return new GameCreatedResponse(session.Code, session.QuizTitle, session.HostToken);
     }
 
-    // Un jugador se une con el código y su apodo
     public async Task<JoinGameResponse> JoinGame(string code, string nickname)
     {
         var (session, player) = RunGameAction(() =>
             gameManager.JoinGame(code, Context.ConnectionId, nickname));
 
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(session.Code));
+        await notifier.PlayersChanged(session);
 
-        // Avisamos a todos los de la partida (host incluido) de la nueva lista
-        await Clients.Group(GroupName(session.Code)).PlayersChanged(ToDtos(session.Players));
-
-        return new JoinGameResponse(session.Code, session.QuizTitle, player.Nickname);
+        return new JoinGameResponse(session.Code, session.QuizTitle, player.Nickname, player.Token);
     }
 
-    // El host vuelve tras recargar la página
+    // ===== Reconexiones =====
+
     public async Task<GameCreatedResponse> ReconnectHost(string code, Guid hostToken)
     {
         var session = RunGameAction(() =>
             gameManager.ReconnectHost(code, hostToken, Context.ConnectionId));
 
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(session.Code));
-
-        // Le enviamos la lista actual de jugadores, que ha podido cambiar mientras estaba fuera
-        await Clients.Caller.PlayersChanged(ToDtos(session.Players));
+        await SendStateToCaller(session);
 
         return new GameCreatedResponse(session.Code, session.QuizTitle, session.HostToken);
     }
 
-    // El host cierra la partida a propósito
+    public async Task<JoinGameResponse> ReconnectPlayer(string code, Guid playerToken)
+    {
+        var (session, player) = RunGameAction(() =>
+            gameManager.ReconnectPlayer(code, playerToken, Context.ConnectionId));
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(session.Code));
+        await SendStateToCaller(session);
+
+        // Los demás le vuelven a ver conectado
+        await notifier.PlayersChanged(session);
+
+        return new JoinGameResponse(session.Code, session.QuizTitle, player.Nickname, player.Token);
+    }
+
+    // ===== Cerrar =====
+
     public async Task CloseGame()
     {
         var session = gameManager.CloseGame(Context.ConnectionId);
 
         if (session is not null)
-            await Clients.Group(GroupName(session.Code)).GameClosed("El anfitrión ha cerrado la partida.");
+            await notifier.GameClosed(session, "El anfitrión ha cerrado la partida.");
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        var result = gameManager.Disconnect(Context.ConnectionId);
+
+        // Si se va un jugador, avisamos (el host le verá atenuado).
+        // Si se va el host, no hacemos nada: tiene 30 segundos para volver.
+        if (result is { WasHost: false })
+            await notifier.PlayersChanged(result.Session);
+
+        await base.OnDisconnectedAsync(exception);
     }
 
     // ===== Juego =====
 
-    // El host empieza la partida
     public async Task StartGame()
     {
         var session = RunGameAction(() => gameManager.GetHostedGame(Context.ConnectionId));
@@ -75,7 +98,6 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
         await notifier.QuestionStarted(session, start);
     }
 
-    // El host pasa a la siguiente pregunta (o termina la partida si era la última)
     public async Task NextQuestion()
     {
         var session = RunGameAction(() => gameManager.GetHostedGame(Context.ConnectionId));
@@ -92,7 +114,6 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
         }
     }
 
-    // Un jugador responde
     public async Task SubmitAnswer(int optionIndex)
     {
         var (session, answer) = RunGameAction(() =>
@@ -100,7 +121,6 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
 
         await notifier.AnswerCountChanged(session, answer);
 
-        // Si ya han respondido todos, no hace falta esperar a que acabe el tiempo
         if (answer.AllAnswered)
         {
             var results = session.EndQuestion();
@@ -109,7 +129,12 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
         }
     }
 
-    // Copia las preguntas del quiz para jugarlas
+    // ===== Métodos internos =====
+
+    // Envía a quien llama la "foto" completa de la partida
+    private Task SendStateToCaller(GameSession session) =>
+        Clients.Caller.GameState(GameDtos.State(session.GetSnapshot(Context.ConnectionId), DateTime.UtcNow));
+
     private async Task<List<GameQuestion>> LoadQuestions(Guid quizId)
     {
         var questions = await db.Questions
@@ -136,20 +161,6 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
             .ToList();
     }
 
-    // SignalR lo llama solo cuando alguien se desconecta
-    public override async Task OnDisconnectedAsync(Exception? exception)
-    {
-        var result = gameManager.Disconnect(Context.ConnectionId);
-
-        // Si se va un jugador, avisamos de la nueva lista.
-        // Si se va el host, no hacemos nada: tiene 30 segundos para volver.
-        if (result is { WasHost: false })
-            await Clients.Group(GroupName(result.Session.Code)).PlayersChanged(ToDtos(result.Session.Players));
-
-        await base.OnDisconnectedAsync(exception);
-    }
-
-    // Convierte los errores del juego en errores que le llegan al navegador
     private static T RunGameAction<T>(Func<T> action)
     {
         try
@@ -163,7 +174,4 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
     }
 
     public static string GroupName(string code) => $"game-{code}";
-
-    private static List<PlayerDto> ToDtos(IEnumerable<Player> players) =>
-        players.Select(p => new PlayerDto(p.Nickname)).ToList();
 }

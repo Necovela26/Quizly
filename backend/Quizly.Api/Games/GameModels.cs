@@ -8,7 +8,16 @@ public enum GameStatus
     Finished         // partida terminada
 }
 
-public record Player(string ConnectionId, string Nickname, DateTime JoinedAt, int Score = 0);
+public record Player(string ConnectionId, string Nickname, DateTime JoinedAt, int Score = 0)
+{
+    // Pase secreto para volver si el jugador recarga el móvil
+    public Guid Token { get; init; } = Guid.NewGuid();
+
+    // null = conectado; con valor = desde cuándo está fuera
+    public DateTime? DisconnectedAt { get; init; }
+
+    public bool IsConnected => DisconnectedAt is null;
+}
 
 // Una pregunta tal y como se juega (copiada del quiz al empezar la partida)
 public record GameQuestion(string Text, IReadOnlyList<string> Options, int CorrectIndex, int TimeLimitSeconds);
@@ -19,7 +28,7 @@ public record QuestionStart(int Number, int Total, GameQuestion Question);
 // La respuesta de un jugador a la pregunta actual
 public record PlayerAnswer(int OptionIndex, bool IsCorrect, int Points);
 
-// Cuántos han respondido ya de cuántos que hay
+// Cuántos jugadores conectados han respondido ya
 public record AnswerReceived(int Answered, int Total)
 {
     public bool AllAnswered => Answered >= Total;
@@ -29,9 +38,21 @@ public record AnswerReceived(int Answered, int Total)
 public record QuestionResults(
     int CorrectIndex,
     IReadOnlyList<int> OptionCounts,                    // cuántos eligieron cada opción
-    IReadOnlyDictionary<string, PlayerAnswer> Answers,  // la respuesta de cada jugador, por ConnectionId
+    IReadOnlyDictionary<Guid, PlayerAnswer> Answers,    // la respuesta de cada jugador, por su Token
     IReadOnlyList<Player> Ranking,
     bool IsLastQuestion);
+
+// "Foto" del estado de la partida, para quien se reconecta
+public record GameSnapshot(
+    GameStatus Status,
+    IReadOnlyList<Player> Players,
+    QuestionStart? CurrentQuestion,
+    DateTime? QuestionEndsAt,
+    AnswerReceived AnswerCount,
+    Player? Me,                       // el jugador que pide la foto (null si es el host)
+    PlayerAnswer? MyAnswer,           // su respuesta a la pregunta actual, si ya respondió
+    QuestionResults? LastResults,
+    IReadOnlyList<Player> FinalRanking);
 
 public record DisconnectResult(GameSession Session, bool WasHost);
 

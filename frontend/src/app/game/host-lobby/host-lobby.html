@@ -22,7 +22,7 @@
 
           <ul class="players">
             @for (player of players(); track player.nickname) {
-              <li class="player">{{ player.nickname }}</li>
+              <li class="player" [class.offline]="!player.isConnected">{{ player.nickname }}</li>
             } @empty {
               <li class="waiting">Esperando jugadores…</li>
             }

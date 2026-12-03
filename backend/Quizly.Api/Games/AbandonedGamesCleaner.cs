@@ -1,11 +1,11 @@
-﻿using Microsoft.AspNetCore.SignalR;
+﻿namespace Quizly.Api.Games;
 
-namespace Quizly.Api.Games;
-
-// Revisa cada pocos segundos si hay partidas cuyo host no ha vuelto
+// Cada pocos segundos:
+// - cierra las partidas cuyo host no ha vuelto
+// - quita de las salas de espera a los jugadores que no han vuelto
 public class AbandonedGamesCleaner(
     GameManager gameManager,
-    IHubContext<GameHub, IGameClient> hubContext,
+    GameNotifier notifier,
     ILogger<AbandonedGamesCleaner> logger) : BackgroundService
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(5);
@@ -16,21 +16,32 @@ public class AbandonedGamesCleaner(
 
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            foreach (var session in gameManager.CloseAbandonedGames(DateTime.UtcNow))
+            var now = DateTime.UtcNow;
+
+            foreach (var session in gameManager.CloseAbandonedGames(now))
             {
                 logger.LogInformation("Game {Code} closed: the host did not come back", session.Code);
-
-                try
-                {
-                    await hubContext.Clients
-                        .Group(GameHub.GroupName(session.Code))
-                        .GameClosed("El anfitrión se ha desconectado y no ha vuelto.");
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Error notifying the closing of game {Code}", session.Code);
-                }
+                await NotifySafely(session, () =>
+                    notifier.GameClosed(session, "El anfitrión se ha desconectado y no ha vuelto."));
             }
+
+            foreach (var session in gameManager.RemoveAbandonedPlayers(now))
+            {
+                await NotifySafely(session, () => notifier.PlayersChanged(session));
+            }
+        }
+    }
+
+    // Un fallo al avisar a una partida no debe parar el proceso para las demás
+    private async Task NotifySafely(GameSession session, Func<Task> notify)
+    {
+        try
+        {
+            await notify();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error notifying game {Code}", session.Code);
         }
     }
 }

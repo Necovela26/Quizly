@@ -102,7 +102,7 @@ public class GameManagerTests
     // ===== Desconexiones =====
 
     [Fact]
-    public void Player_disconnecting_is_removed_from_the_game()
+    public void Player_disconnecting_is_kept_and_marked_as_disconnected()
     {
         var session = CreateGame();
         _manager.JoinGame(session.Code, "player-1", "Laura");
@@ -111,7 +111,8 @@ public class GameManagerTests
 
         Assert.NotNull(result);
         Assert.False(result.WasHost);
-        Assert.Empty(session.Players);
+        var player = Assert.Single(session.Players);
+        Assert.False(player.IsConnected);
     }
 
     [Fact]
