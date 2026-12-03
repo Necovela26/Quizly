@@ -96,7 +96,8 @@ public class GameFlowTests
         Answer("player-0", optionIndex: 0, secondsAfterStart: 1);
         var results = session.EndQuestion()!;
 
-        Assert.False(results.Answers["player-0"].IsCorrect);
+        var token = session.Players[0].Token;
+        Assert.False(results.Answers[token].IsCorrect);
         Assert.Equal(0, results.Ranking[0].Score);
     }
 
