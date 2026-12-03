@@ -5,41 +5,41 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
     public const int MaxPlayers = 50;
 
     private readonly Lock _lock = new();
+
+    // Jugadores por ConnectionId (cambia si el jugador se reconecta)
     private readonly Dictionary<string, Player> _players = [];
 
     // Estado del juego
     private IReadOnlyList<GameQuestion> _questions = [];
     private int _currentIndex = -1;
     private DateTime _questionStartedAt;
-    private readonly Dictionary<string, PlayerAnswer> _answers = [];
+    private readonly Dictionary<Guid, PlayerAnswer> _answers = [];  // por Token del jugador
+    private QuestionResults? _lastResults;
+    private IReadOnlyList<Player> _finalRanking = [];
 
     public string Code { get; } = code;
     public Guid QuizId { get; } = quizId;
     public string QuizTitle { get; } = quizTitle;
     public GameStatus Status { get; private set; } = GameStatus.Lobby;
 
-    // Pase secreto del host para poder volver si se desconecta
     public Guid HostToken { get; } = Guid.NewGuid();
-
-    // Cambia cuando el host se reconecta con una conexión nueva
     public string HostConnectionId { get; private set; } = hostConnectionId;
-
-    // null = el host está conectado; con valor = desde cuándo está fuera
     public DateTime? HostDisconnectedAt { get; private set; }
 
-    // Cuándo termina la pregunta actual (null si no hay ninguna en curso)
     public DateTime? QuestionEndsAt { get; private set; }
 
     public bool IsLastQuestion
     {
-        get
-        {
-            lock (_lock)
-            {
-                return _currentIndex == _questions.Count - 1;
-            }
-        }
+        get { lock (_lock) { return IsLast(); } }
     }
+
+    // Todos los jugadores (también los desconectados), en orden de llegada
+    public IReadOnlyList<Player> Players
+    {
+        get { lock (_lock) { return PlayersByJoinOrder(); } }
+    }
+
+    // ===== Host =====
 
     public void MarkHostDisconnected(DateTime now)
     {
@@ -58,17 +58,7 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
         }
     }
 
-    // Devuelve una copia de la lista, en orden de llegada
-    public IReadOnlyList<Player> Players
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _players.Values.OrderBy(p => p.JoinedAt).ToList();
-            }
-        }
-    }
+    // ===== Jugadores =====
 
     public Player AddPlayer(string connectionId, string nickname)
     {
@@ -80,6 +70,7 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
             if (_players.Count >= MaxPlayers)
                 throw new GameException("La partida está completa.");
 
+            // También cuentan los desconectados: su apodo sigue reservado por si vuelven
             var nicknameTaken = _players.Values.Any(p =>
                 string.Equals(p.Nickname, nickname, StringComparison.OrdinalIgnoreCase));
 
@@ -92,11 +83,49 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
         }
     }
 
-    public void RemovePlayer(string connectionId)
+    public void MarkPlayerDisconnected(string connectionId, DateTime now)
     {
         lock (_lock)
         {
-            _players.Remove(connectionId);
+            if (_players.TryGetValue(connectionId, out var player))
+                _players[connectionId] = player with { DisconnectedAt = now };
+        }
+    }
+
+    public (Player Player, string OldConnectionId) ReconnectPlayer(Guid playerToken, string newConnectionId)
+    {
+        lock (_lock)
+        {
+            var player = _players.Values.FirstOrDefault(p => p.Token == playerToken)
+                ?? throw new GameException("No se ha podido recuperar tu sitio en la partida.");
+
+            // El jugador cambia de ConnectionId: se mueve a la nueva clave
+            _players.Remove(player.ConnectionId);
+            var reconnected = player with { ConnectionId = newConnectionId, DisconnectedAt = null };
+            _players[newConnectionId] = reconnected;
+
+            return (reconnected, player.ConnectionId);
+        }
+    }
+
+    // En la sala de espera, quita a los que se desconectaron antes de 'disconnectedBefore'.
+    // Durante la partida no se quita a nadie: conservan su puntuación en la clasificación.
+    public bool RemoveDisconnectedPlayers(DateTime disconnectedBefore)
+    {
+        lock (_lock)
+        {
+            if (Status != GameStatus.Lobby)
+                return false;
+
+            var toRemove = _players.Values
+                .Where(p => p.DisconnectedAt < disconnectedBefore)
+                .Select(p => p.ConnectionId)
+                .ToList();
+
+            foreach (var connectionId in toRemove)
+                _players.Remove(connectionId);
+
+            return toRemove.Count > 0;
         }
     }
 
@@ -109,7 +138,7 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
             if (Status != GameStatus.Lobby)
                 throw new GameException("La partida ya ha empezado.");
 
-            if (_players.Count == 0)
+            if (!_players.Values.Any(p => p.IsConnected))
                 throw new GameException("Hace falta al menos un jugador para empezar.");
 
             if (questions.Count == 0)
@@ -127,7 +156,7 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
             if (Status != GameStatus.ShowingResults)
                 throw new GameException("Todavía no se puede pasar a la siguiente pregunta.");
 
-            if (_currentIndex == _questions.Count - 1)
+            if (IsLast())
                 throw new GameException("No quedan más preguntas.");
 
             return StartQuestion(_currentIndex + 1, now);
@@ -144,7 +173,7 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
             if (!_players.TryGetValue(connectionId, out var player))
                 throw new GameException("No estás en esta partida.");
 
-            if (_answers.ContainsKey(connectionId))
+            if (_answers.ContainsKey(player.Token))
                 throw new GameException("Ya has respondido a esta pregunta.");
 
             var question = _questions[_currentIndex];
@@ -158,18 +187,15 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
                 elapsed: now - _questionStartedAt,
                 timeLimit: TimeSpan.FromSeconds(question.TimeLimitSeconds));
 
-            _answers[connectionId] = new PlayerAnswer(optionIndex, isCorrect, points);
+            _answers[player.Token] = new PlayerAnswer(optionIndex, isCorrect, points);
             _players[connectionId] = player with { Score = player.Score + points };
 
-            // Solo cuentan las respuestas de los jugadores que siguen conectados
-            var answered = _answers.Keys.Count(_players.ContainsKey);
-            return new AnswerReceived(answered, _players.Count);
+            return CountAnswers();
         }
     }
 
-    // Termina la pregunta actual y calcula los resultados.
-    // Devuelve null si ya estaba terminada: el temporizador y "han respondido todos"
-    // pueden intentar terminarla casi a la vez, y solo debe hacerse una vez.
+    // Devuelve null si ya estaba terminada (el temporizador y "han respondido todos"
+    // pueden intentar terminarla casi a la vez, y solo debe hacerse una vez)
     public QuestionResults? EndQuestion()
     {
         lock (_lock)
@@ -185,12 +211,14 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
             foreach (var answer in _answers.Values)
                 optionCounts[answer.OptionIndex]++;
 
-            return new QuestionResults(
+            _lastResults = new QuestionResults(
                 question.CorrectIndex,
                 optionCounts,
-                new Dictionary<string, PlayerAnswer>(_answers),
+                new Dictionary<Guid, PlayerAnswer>(_answers),
                 GetRanking(),
-                IsLastQuestion: _currentIndex == _questions.Count - 1);
+                IsLastQuestion: IsLast());
+
+            return _lastResults;
         }
     }
 
@@ -198,11 +226,12 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
     {
         lock (_lock)
         {
-            if (Status != GameStatus.ShowingResults || _currentIndex != _questions.Count - 1)
+            if (Status != GameStatus.ShowingResults || !IsLast())
                 throw new GameException("La partida todavía no ha terminado.");
 
             Status = GameStatus.Finished;
-            return GetRanking();
+            _finalRanking = GetRanking();
+            return _finalRanking;
         }
     }
 
@@ -214,7 +243,36 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
         }
     }
 
-    // Estos dos métodos se llaman siempre desde dentro de un lock
+    // ===== Foto del estado, para quien se reconecta =====
+
+    public GameSnapshot GetSnapshot(string connectionId)
+    {
+        lock (_lock)
+        {
+            _players.TryGetValue(connectionId, out var me);
+
+            PlayerAnswer? myAnswer = null;
+            if (me is not null && Status == GameStatus.QuestionActive && _answers.TryGetValue(me.Token, out var answer))
+                myAnswer = answer;
+
+            var currentQuestion = _currentIndex >= 0
+                ? new QuestionStart(_currentIndex + 1, _questions.Count, _questions[_currentIndex])
+                : null;
+
+            return new GameSnapshot(
+                Status,
+                PlayersByJoinOrder(),
+                currentQuestion,
+                QuestionEndsAt,
+                CountAnswers(),
+                me,
+                myAnswer,
+                _lastResults,
+                _finalRanking);
+        }
+    }
+
+    // ===== Métodos internos (se llaman siempre desde dentro de un lock) =====
 
     private QuestionStart StartQuestion(int index, DateTime now)
     {
@@ -228,6 +286,19 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
 
         return new QuestionStart(index + 1, _questions.Count, question);
     }
+
+    // Solo cuentan los jugadores conectados: no esperamos a quien se ha ido
+    private AnswerReceived CountAnswers()
+    {
+        var connected = _players.Values.Where(p => p.IsConnected).ToList();
+        var answered = connected.Count(p => _answers.ContainsKey(p.Token));
+        return new AnswerReceived(answered, connected.Count);
+    }
+
+    private bool IsLast() => _currentIndex == _questions.Count - 1;
+
+    private List<Player> PlayersByJoinOrder() =>
+        _players.Values.OrderBy(p => p.JoinedAt).ToList();
 
     // Más puntos primero; si hay empate, quien entró antes
     private List<Player> GetRanking() =>
