@@ -1,0 +1,87 @@
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 8rem;
+  animation: rise 0.6s ease-out both;
+}
+
+.medal {
+  font-size: 2rem;
+}
+
+.nickname {
+  font-weight: 700;
+  text-align: center;
+  word-break: break-word;
+}
+
+.score {
+  font-size: 0.875rem;
+  color: #555b70;
+}
+
+.block {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+  padding-top: 0.5rem;
+  border-radius: 10px 10px 0 0;
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+// Altura y color de cada escalón
+.place-1 .block { height: 9rem; background: #f1c40f; }
+.place-2 .block { height: 6.5rem; background: #b0b6c3; }
+.place-3 .block { height: 4.5rem; background: #cd7f32; }
+
+// Aparecen en orden: 3º, 2º y, al final, el ganador
+.place-3 { animation-delay: 0.2s; }
+.place-2 { animation-delay: 0.6s; }
+.place-1 { animation-delay: 1s; }
+
+.me .nickname {
+  color: #5b4cdb;
+}
+
+.others {
+  max-width: 400px;
+  padding: 0;
+  margin: 0 auto;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #e3e6ef;
+
+    &.me {
+      background: #efedfd;
+      font-weight: 700;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

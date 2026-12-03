@@ -1,0 +1,34 @@
+<section class="page">
+  <div class="page-header">
+    <h1>Mis quizzes</h1>
+    <a routerLink="/quizzes/new" class="btn btn-primary">+ Nuevo quiz</a>
+  </div>
+
+  @if (loading()) {
+    <p>Cargando quizzes…</p>
+  } @else if (error()) {
+    <p class="error">No se han podido cargar los quizzes. ¿Está la API arrancada?</p>
+  } @else {
+    @for (quiz of quizzes(); track quiz.id) {
+      <article class="quiz-card">
+        <div>
+          <h2>{{ quiz.title }}</h2>
+          @if (quiz.description) {
+            <p class="description">{{ quiz.description }}</p>
+          }
+          <p class="meta">
+            {{ quiz.questionCount }} preguntas · {{ quiz.createdAt | date: 'dd/MM/yyyy' }}
+          </p>
+        </div>
+
+        <div class="actions">
+          <a [routerLink]="['/host', quiz.id]" class="btn btn-primary">Jugar</a>
+          <a [routerLink]="['/quizzes', quiz.id, 'edit']" class="btn">Editar</a>
+          <button type="button" class="btn btn-danger" (click)="delete(quiz)">Borrar</button>
+        </div>
+      </article>
+    } @empty {
+      <p>Todavía no hay quizzes. ¡Crea el primero!</p>
+    }
+  }
+</section>

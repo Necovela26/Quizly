@@ -1,0 +1,30 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { environment } from '../../environments/environment';
+import { Quiz, QuizRequest, QuizSummary } from './quiz.models';
+
+@Injectable({ providedIn: 'root' })
+export class QuizService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiUrl}/api/quizzes`;
+
+  getAll() {
+    return this.http.get<QuizSummary[]>(this.baseUrl);
+  }
+
+  getById(id: string) {
+    return this.http.get<Quiz>(`${this.baseUrl}/${id}`);
+  }
+
+  create(request: QuizRequest) {
+    return this.http.post<Quiz>(this.baseUrl, request);
+  }
+
+  update(id: string, request: QuizRequest) {
+    return this.http.put<Quiz>(`${this.baseUrl}/${id}`, request);
+  }
+
+  delete(id: string) {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+}

@@ -1,0 +1,128 @@
+<section class="join">
+  @if (joined(); as joined) {
+
+    @if (closedMessage(); as reason) {
+      <!-- La partida se ha cerrado -->
+      <div class="card center">
+        <p class="big-emoji">👋</p>
+        <h1>Partida cerrada</h1>
+        <p>{{ reason }}</p>
+        <button type="button" class="btn btn-primary" (click)="leave()">Unirme a otra partida</button>
+      </div>
+    } @else {
+      @switch (phase()) {
+
+        <!-- ===== Esperando a que empiece ===== -->
+        @case ('lobby') {
+          <div class="card center">
+            <p class="big-emoji">🎉</p>
+            <h1>¡Estás dentro, {{ joined.nickname }}!</h1>
+            <p>{{ joined.quizTitle }}</p>
+            <p class="hint">Mira la pantalla principal: la partida empezará enseguida.</p>
+            <p class="hint">Jugadores conectados: {{ players().length }}</p>
+          </div>
+        }
+
+        <!-- ===== Pregunta ===== -->
+        @case ('question') {
+          @if (question(); as q) {
+            <div class="question-header">
+              <span>Pregunta {{ q.number }} de {{ q.total }}</span>
+              <span class="countdown" [class.urgent]="secondsLeft() <= 5">{{ secondsLeft() }}</span>
+            </div>
+
+            <p class="question-text">{{ q.text }}</p>
+
+            @if (selectedOption() === null) {
+              <div class="answer-buttons">
+                @for (option of q.options; track $index) {
+                  <button type="button" class="answer-button answer-{{ $index }}" (click)="answer($index)">
+                    <span class="letter">{{ letters[$index] }}</span>
+                    <span>{{ option }}</span>
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="card center">
+                <p class="big-emoji">⏳</p>
+                <h1>¡Respuesta enviada!</h1>
+                <p>Has elegido la <strong>{{ letters[selectedOption()!] }}</strong>. Espera a que termine el tiempo…</p>
+                @if (answerError()) {
+                  <p class="error">{{ answerError() }}</p>
+                }
+              </div>
+            }
+          }
+        }
+
+        <!-- ===== Resultado de la pregunta ===== -->
+        @case ('results') {
+          @if (myResult(); as result) {
+            <div class="card center result" [class.correct]="result.isCorrect" [class.wrong]="!result.isCorrect">
+              @if (!result.answered) {
+                <p class="big-emoji">⏰</p>
+                <h1>¡Se acabó el tiempo!</h1>
+              } @else if (result.isCorrect) {
+                <p class="big-emoji">✅</p>
+                <h1>¡Correcto!</h1>
+                <p class="points">+{{ result.points }} puntos</p>
+              } @else {
+                <p class="big-emoji">❌</p>
+                <h1>¡Casi!</h1>
+                <p>Esta vez no ha habido suerte.</p>
+              }
+
+              <p class="summary">
+                Tienes <strong>{{ result.totalScore }}</strong> puntos · Vas <strong>{{ result.position }}º</strong>
+              </p>
+              <p class="hint">Mira la pantalla principal</p>
+            </div>
+          } @else {
+            <p class="center">Calculando resultados…</p>
+          }
+        }
+
+        <!-- ===== Final ===== -->
+        @case ('finished') {
+          <div class="card center">
+            <h1>🏆 ¡Fin de la partida!</h1>
+            <p>Has quedado en <strong>{{ myPosition() }}º</strong> lugar</p>
+            <app-podium [ranking]="finalRanking()" [highlight]="joined.nickname" />
+            <button type="button" class="btn btn-primary" (click)="leave()">Jugar otra partida</button>
+          </div>
+        }
+      }
+    }
+
+  } @else {
+    <!-- ===== Formulario para unirse ===== -->
+    <form class="card" [formGroup]="form" (ngSubmit)="join()">
+      <h1>Unirse a una partida</h1>
+
+      <label class="field">
+        <span>Código de la partida</span>
+        <input type="text" inputmode="numeric" maxlength="6" autocomplete="off"
+               formControlName="code" placeholder="000000" class="code-input" />
+        @if (form.controls.code.touched && form.controls.code.invalid) {
+          <small class="error">El código tiene 6 números.</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Tu apodo</span>
+        <input type="text" maxlength="20" autocomplete="off" formControlName="nickname" />
+        @if (form.controls.nickname.touched && form.controls.nickname.invalid) {
+          <small class="error">Escribe un apodo de máximo 20 caracteres.</small>
+        }
+      </label>
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      <button type="submit" class="btn btn-primary" [disabled]="joining()">
+        {{ joining() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+  }
+</section>

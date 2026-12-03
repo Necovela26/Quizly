@@ -1,6 +1,50 @@
-@Quizly.Api_HostAddress = http://localhost:5002
+@host = http://localhost:5002
 
-GET {{Quizly.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Lista de quizzes (deben salir los 3 de ejemplo)
+GET {{host}}/api/quizzes
 
-###
+### 2. Crear un quiz válido (debe devolver 201)
+POST {{host}}/api/quizzes
+Content-Type: application/json
+
+{
+  "title": "Animales",
+  "description": "Quiz de prueba",
+  "questions": [
+    {
+      "text": "¿Cuál es el animal terrestre más rápido?",
+      "timeLimitSeconds": 15,
+      "options": [
+        { "text": "León", "isCorrect": false },
+        { "text": "Guepardo", "isCorrect": true },
+        { "text": "Caballo", "isCorrect": false },
+        { "text": "Gacela", "isCorrect": false }
+      ]
+    }
+  ]
+}
+
+### 3. Crear un quiz inválido (debe devolver 400 con los errores)
+POST {{host}}/api/quizzes
+Content-Type: application/json
+
+{
+  "title": "",
+  "questions": [
+    {
+      "text": "Pregunta sin respuesta correcta",
+      "options": [
+        { "text": "A", "isCorrect": false },
+        { "text": "B", "isCorrect": false },
+        { "text": "C", "isCorrect": false },
+        { "text": "D", "isCorrect": false }
+      ]
+    }
+  ]
+}
+
+### 4. Ver un quiz (sustituye EL_ID por un id real)
+GET {{host}}/api/quizzes/01a237fa-407d-760f-bf6c-d5bff4a9f733
+
+### 5. Borrar un quiz (sustituye EL_ID por un id real)
+DELETE {{host}}/api/quizzes/01a237fa-407d-760f-bf6c-d5bff4a9f733

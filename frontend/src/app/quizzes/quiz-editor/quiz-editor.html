@@ -1,0 +1,106 @@
+<section class="page">
+  <div class="page-header">
+    <h1>{{ isEdit() ? 'Editar quiz' : 'Nuevo quiz' }}</h1>
+    <a routerLink="/quizzes" class="btn">Volver</a>
+  </div>
+
+  @if (loading()) {
+    <p>Cargando quiz…</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()">
+
+      <!-- Datos generales -->
+      <div class="card">
+        <label class="field">
+          <span>Título</span>
+          <input type="text" formControlName="title" placeholder="Ej.: Sumas con llevadas" />
+          @if (form.controls.title.touched && form.controls.title.invalid) {
+            <small class="error">El título es obligatorio (máximo 100 caracteres).</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Descripción (opcional)</span>
+          <textarea formControlName="description" rows="2"></textarea>
+        </label>
+      </div>
+
+      <!-- Preguntas -->
+      <div formArrayName="questions">
+        @for (question of questions.controls; track question; let i = $index) {
+          <div class="card" [formGroupName]="i">
+            <div class="question-header">
+              <h2>Pregunta {{ i + 1 }}</h2>
+
+              <div class="question-actions">
+                <button type="button" class="btn" title="Subir"
+                        (click)="moveQuestion(i, -1)" [disabled]="i === 0">↑</button>
+                <button type="button" class="btn" title="Bajar"
+                        (click)="moveQuestion(i, 1)" [disabled]="i === questions.length - 1">↓</button>
+                <button type="button" class="btn btn-danger"
+                        (click)="removeQuestion(i)" [disabled]="questions.length === 1">Eliminar</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>Enunciado</span>
+              <input type="text" formControlName="text" placeholder="Ej.: 27 + 15 = ?" />
+              @if (question.controls.text.touched && question.controls.text.invalid) {
+                <small class="error">La pregunta es obligatoria (máximo 300 caracteres).</small>
+              }
+            </label>
+
+            <label class="field field-small">
+              <span>Tiempo (segundos)</span>
+              <input type="number" formControlName="timeLimitSeconds" min="5" max="120" />
+              @if (question.controls.timeLimitSeconds.invalid) {
+                <small class="error">Debe estar entre 5 y 120 segundos.</small>
+              }
+            </label>
+
+            <p class="hint">Escribe las 4 respuestas y marca la correcta con ✓</p>
+
+            <div class="options" formArrayName="options">
+              @for (option of question.controls.options.controls; track $index; let j = $index) {
+                <div class="option" [class.correct]="question.controls.correctIndex.value === j">
+                  <span class="letter">{{ optionLetters[j] }}</span>
+                  <input type="text" [formControlName]="j" [placeholder]="'Respuesta ' + optionLetters[j]" />
+                  <button type="button" class="mark-correct" title="Marcar como correcta"
+                          (click)="markCorrect(question, j)">✓</button>
+                </div>
+              }
+            </div>
+
+            @if (optionsInvalid(question)) {
+              <small class="error">Rellena las 4 respuestas (máximo 150 caracteres cada una).</small>
+            }
+          </div>
+        }
+      </div>
+
+      <button type="button" class="btn add-question"
+              (click)="addQuestion()" [disabled]="questions.length >= maxQuestions">
+        + Añadir pregunta
+      </button>
+
+      <!-- Errores devueltos por la API -->
+      @if (serverErrors().length > 0) {
+        <div class="server-errors">
+          <p>No se ha podido guardar:</p>
+          <ul>
+            @for (message of serverErrors(); track $index) {
+              <li>{{ message }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="form-footer">
+        <a routerLink="/quizzes" class="btn">Cancelar</a>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar quiz' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>
