@@ -44,6 +44,8 @@ builder.Services.AddControllers(options =>
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<GameManager>();
 builder.Services.AddHostedService<AbandonedGamesCleaner>();
+builder.Services.AddSingleton<GameNotifier>();
+builder.Services.AddHostedService<QuestionTimer>();
 
 var app = builder.Build();
 
