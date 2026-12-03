@@ -1,11 +1,17 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GameHubService, hubErrorMessage } from '../game-hub.service';
 import { JoinGameResult } from '../game.models';
+import { Podium } from '../podium/podium';
+
+interface MyAnswer {
+  questionNumber: number;
+  optionIndex: number;
+}
 
 @Component({
   selector: 'app-join-game',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Podium],
   templateUrl: './join-game.html',
   styleUrl: './join-game.scss',
 })
@@ -17,7 +23,36 @@ export class JoinGame implements OnDestroy {
   protected readonly joining = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly players = this.gameHub.players;
-  protected readonly closedReason = this.gameHub.closedReason;
+
+  // ===== Estado de la partida =====
+  protected readonly phase = this.gameHub.phase;
+  protected readonly question = this.gameHub.question;
+  protected readonly secondsLeft = this.gameHub.secondsLeft;
+  protected readonly myResult = this.gameHub.myResult;
+  protected readonly finalRanking = this.gameHub.finalRanking;
+  protected readonly answerError = signal<string | null>(null);
+  protected readonly letters = ['A', 'B', 'C', 'D'];
+
+  // Si la partida ya ha terminado, no mostramos "partida cerrada": el podio se queda en pantalla
+  protected readonly closedMessage = computed(() =>
+    this.phase() === 'finished' ? null : this.gameHub.closedReason(),
+  );
+
+  // La respuesta que ha dado el jugador, y a qué pregunta
+  private readonly myAnswer = signal<MyAnswer | null>(null);
+
+  // Opción elegida en la pregunta ACTUAL (null si aún no ha respondido)
+  protected readonly selectedOption = computed(() => {
+    const answer = this.myAnswer();
+    return answer !== null && answer.questionNumber === this.question()?.number
+      ? answer.optionIndex
+      : null;
+  });
+
+  protected readonly myPosition = computed(() => {
+    const nickname = this.joined()?.nickname;
+    return this.finalRanking().findIndex(entry => entry.nickname === nickname) + 1;
+  });
 
   protected readonly form = this.fb.group({
     code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
@@ -44,10 +79,26 @@ export class JoinGame implements OnDestroy {
     }
   }
 
-  // Tras cerrarse una partida, vuelve al formulario para unirse a otra
+  protected async answer(optionIndex: number): Promise<void> {
+    const question = this.question();
+    if (!question || this.selectedOption() !== null) {
+      return; // no hay pregunta o ya ha respondido
+    }
+
+    this.myAnswer.set({ questionNumber: question.number, optionIndex });
+    this.answerError.set(null);
+
+    try {
+      await this.gameHub.submitAnswer(optionIndex);
+    } catch (error) {
+      this.answerError.set(hubErrorMessage(error));
+    }
+  }
+
   protected async leave(): Promise<void> {
     await this.gameHub.disconnect();
     this.joined.set(null);
+    this.myAnswer.set(null);
     this.form.controls.code.reset();
   }
 

@@ -1,7 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { environment } from '../../environments/environment';
-import { GameCreated, JoinGameResult, Player } from './game.models';
+import { AnswerCount, GameCreated, GameEnded, GamePhase, GameQuestion,
+  JoinGameResult, Player, PlayerResult, QuestionResults, RankingEntry} from './game.models';
 
 @Injectable({ providedIn: 'root' })
 export class GameHubService {
@@ -10,6 +11,17 @@ export class GameHubService {
   // Estado que llega del servidor en tiempo real
   readonly players = signal<Player[]>([]);
   readonly closedReason = signal<string | null>(null);
+
+  // Partida en curso
+  readonly phase = signal<GamePhase>('lobby');
+  readonly question = signal<GameQuestion | null>(null);
+  readonly secondsLeft = signal(0);
+  readonly answerCount = signal<AnswerCount | null>(null);
+  readonly results = signal<QuestionResults | null>(null);
+  readonly myResult = signal<PlayerResult | null>(null);
+  readonly finalRanking = signal<RankingEntry[]>([]);
+
+  private countdownId?: ReturnType<typeof setInterval>;
 
   // ===== Métodos del hub (navegador → servidor) =====
 
@@ -29,15 +41,28 @@ export class GameHubService {
     const connection = await this.connect();
     this.resetState();
     return connection.invoke<GameCreated>('ReconnectHost', code, hostToken);
-}
+  }
 
-async closeGame(): Promise<void> {
-    if (this.connection?.state === HubConnectionState.Connected) {
-        await this.connection.invoke('CloseGame');
-    }
-}
+  async closeGame(): Promise<void> {
+      if (this.connection?.state === HubConnectionState.Connected) {
+          await this.connection.invoke('CloseGame');
+      }
+  }
+
+  async startGame(): Promise<void> {
+    await this.requireConnection().invoke('StartGame');
+  }
+
+  async nextQuestion(): Promise<void> {
+    await this.requireConnection().invoke('NextQuestion');
+  }
+
+  async submitAnswer(optionIndex: number): Promise<void> {
+    await this.requireConnection().invoke('SubmitAnswer', optionIndex);
+  }
 
   async disconnect(): Promise<void> {
+    this.stopCountdown();
     await this.connection?.stop();
     this.connection = undefined;
   }
@@ -58,6 +83,18 @@ async closeGame(): Promise<void> {
     // Eventos del hub (servidor → navegador)
     connection.on('PlayersChanged', (players: Player[]) => this.players.set(players));
     connection.on('GameClosed', (reason: string) => this.closedReason.set(reason));
+    connection.on('QuestionStarted', (question: GameQuestion) => this.onQuestionStarted(question));
+    connection.on('AnswerCountChanged', (count: AnswerCount) => this.answerCount.set(count));
+    connection.on('QuestionEnded', (results: QuestionResults) => {
+      this.stopCountdown();
+      this.results.set(results);
+      this.phase.set('results');
+    });
+    connection.on('YourResult', (result: PlayerResult) => this.myResult.set(result));
+    connection.on('GameEnded', (ended: GameEnded) => {
+      this.finalRanking.set(ended.ranking);
+      this.phase.set('finished');
+    });
 
     connection.onclose(() => {
       if (!this.closedReason()) {
@@ -71,8 +108,50 @@ async closeGame(): Promise<void> {
   }
 
   private resetState(): void {
+    this.stopCountdown();
     this.players.set([]);
     this.closedReason.set(null);
+    this.phase.set('lobby');
+    this.question.set(null);
+    this.secondsLeft.set(0);
+    this.answerCount.set(null);
+    this.results.set(null);
+    this.myResult.set(null);
+    this.finalRanking.set([]);
+  }
+
+    private onQuestionStarted(question: GameQuestion): void {
+    this.question.set(question);
+    this.results.set(null);
+    this.myResult.set(null);
+    this.answerCount.set({ answered: 0, total: this.players().length });
+    this.phase.set('question');
+    this.startCountdown(question.timeLimitSeconds);
+  }
+
+  private startCountdown(seconds: number): void {
+    this.stopCountdown();
+
+    const endsAt = Date.now() + seconds * 1000;
+    const tick = () => {
+      const msLeft = endsAt - Date.now();
+      this.secondsLeft.set(Math.max(0, Math.ceil(msLeft / 1000)));
+    };
+
+    tick();
+    this.countdownId = setInterval(tick, 250);
+  }
+
+  private stopCountdown(): void {
+    clearInterval(this.countdownId);
+    this.countdownId = undefined;
+  }
+
+  private requireConnection(): HubConnection {
+    if (!this.connection) {
+      throw new Error('No hay conexión con el servidor.');
+    }
+    return this.connection;
   }
 }
 
@@ -86,3 +165,4 @@ export function hubErrorMessage(error: unknown): string {
     ? message.slice(index + marker.length)
     : 'No se ha podido conectar con el servidor. Inténtalo de nuevo.';
 }
+

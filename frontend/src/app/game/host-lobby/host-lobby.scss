@@ -1,6 +1,15 @@
-.lobby {
+.host {
   text-align: center;
 }
+
+.footer {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+// ===== Sala de espera =====
 
 .quiz-title {
   margin: 0 0 1.5rem;
@@ -51,7 +60,7 @@
   gap: 0.75rem;
   min-height: 3rem;
   padding: 0;
-  margin: 0 0 2rem;
+  margin: 0;
   list-style: none;
 }
 
@@ -68,13 +77,152 @@
   color: #8a90a6;
 }
 
-.footer {
+// ===== Pregunta =====
+
+.question-top {
   display: flex;
-  justify-content: center;
-  gap: 0.75rem;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  color: #555b70;
 }
 
-// Cada jugador nuevo aparece con un pequeño "pop"
+.countdown {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  background: #5b4cdb;
+  border-radius: 50%;
+  color: white;
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+
+  &.urgent {
+    background: #e74c3c;
+    animation: pulse 0.5s ease-in-out infinite alternate;
+  }
+}
+
+.question-text {
+  margin: 1.5rem 0;
+  font-size: 2rem;
+}
+
+.answers-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.answer-tile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 5rem;
+  padding: 1rem 1.25rem;
+  background: var(--answer-color);
+  border-radius: 12px;
+  color: white;
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.letter {
+  flex-shrink: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+// ===== Resultados =====
+
+.results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: 2rem 1fr 2fr 2.5rem 1.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 2px solid var(--answer-color);
+  border-radius: 12px;
+  text-align: left;
+  font-weight: 600;
+
+  &.wrong {
+    opacity: 0.45;
+  }
+}
+
+.bar {
+  height: 1rem;
+  background: #eef0f6;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--answer-color);
+  transition: width 0.6s ease-out;
+}
+
+.votes {
+  font-variant-numeric: tabular-nums;
+}
+
+.check {
+  color: #2ecc71;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.ranking-title {
+  margin: 2rem 0 0.75rem;
+}
+
+.ranking {
+  max-width: 400px;
+  padding: 0;
+  margin: 0 auto;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.6rem 0.75rem;
+    background: white;
+    border-bottom: 1px solid #e3e6ef;
+    font-weight: 600;
+
+    &:first-child {
+      border-radius: 10px 10px 0 0;
+    }
+
+    &:last-child {
+      border-bottom: none;
+      border-radius: 0 0 10px 10px;
+    }
+  }
+}
+
+// ===== Final =====
+
+.final-title {
+  font-size: 2rem;
+}
+
+// ===== Animaciones =====
+
 @keyframes pop-in {
   from {
     transform: scale(0.5);
@@ -83,5 +231,14 @@
   to {
     transform: scale(1);
     opacity: 1;
+  }
+}
+
+@keyframes pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.1);
   }
 }
