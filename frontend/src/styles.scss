@@ -52,3 +52,10 @@ h1, h2, h3 {
 .error {
   color: #c0392b;
 }
+
+// ===== Colores de las 4 respuestas (los usan el host y el móvil) =====
+
+.answer-0 { --answer-color: #e74c3c; }
+.answer-1 { --answer-color: #3498db; }
+.answer-2 { --answer-color: #f1c40f; }
+.answer-3 { --answer-color: #2ecc71; }

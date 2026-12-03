@@ -1,0 +1,21 @@
+<div class="podium">
+  @for (step of steps(); track step.place) {
+    <div class="step place-{{ step.place }}" [class.me]="step.entry.nickname === highlight()">
+      <span class="medal">{{ medal(step.place) }}</span>
+      <span class="nickname">{{ step.entry.nickname }}</span>
+      <span class="score">{{ step.entry.score }} pts</span>
+      <div class="block">{{ step.place }}</div>
+    </div>
+  }
+</div>
+
+@if (others().length > 0) {
+  <ul class="others">
+    @for (entry of others(); track entry.nickname; let i = $index) {
+      <li [class.me]="entry.nickname === highlight()">
+        <span>{{ i + 4 }}. {{ entry.nickname }}</span>
+        <span>{{ entry.score }} pts</span>
+      </li>
+    }
+  </ul>
+}
