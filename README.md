@@ -43,6 +43,8 @@ flowchart LR
 
 **Host reconnection:** reloading the host page does not end the game. `CreateGame` returns a secret host token that the frontend keeps in `sessionStorage`; after a reload, the page calls `ReconnectHost` with it. If the host does not come back within 30 seconds, a background service closes the game and notifies the players. Closing the game from the UI ends it immediately.
 
+**AI generation:** the AI only produces a *draft*: it goes through the same validation as hand-made quizzes and the teacher reviews it in the editor before saving. Gemini is asked for JSON with a fixed schema; invalid answers are retried once. The provider sits behind an `IQuestionGenerator` interface, so it can be swapped, and it is replaced by a fake HTTP handler in tests. Requests are rate-limited per IP.
+
 ## Getting started
 
 ### Prerequisites
@@ -87,6 +89,25 @@ cd frontend && npm test -- --watch=false
 4. On the phone, scan the QR code shown on the host screen (or open `http://192.168.1.35:4200/play` and enter the code)
 
 If the phone can't connect, allow ports `4200` and `5002` for private networks in the firewall.
+
+
+### AI question generation (optional)
+
+Quizly uses the Gemini API (free tier) to generate question drafts.
+
+1. Create a free API key in [Google AI Studio](https://aistudio.google.com/)
+2. Store it with User Secrets (never in `appsettings.json`):
+   - Visual Studio: right-click `Quizly.Api` → **Manage User Secrets** and add:
+     ```json
+     { "Gemini": { "ApiKey": "YOUR_KEY" } }
+     ```
+   - Or from the terminal:
+     ```bash
+     dotnet user-secrets set "Gemini:ApiKey" "YOUR_KEY" --project backend/Quizly.Api
+     ```
+3. The model is set in `appsettings.json` (`Gemini:Model`)
+
+Without a key, everything else works; only AI generation returns an error.
 
 ## Troubleshooting
 
