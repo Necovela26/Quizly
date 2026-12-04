@@ -4,7 +4,7 @@
 
 **Real-time multiplayer quiz game with AI-generated questions.**
 
-Create a quiz, share a 6-digit code and play live: players join from their phones and compete in real time. Coming soon: describe what you want to practice — *"the planets of the solar system for 10-year-olds"* — and Quizly will generate the questions for you.
+Create a quiz, share a 6-digit code and play live: players join from their phones and compete in real time. Describe what you want to practice — *"the planets of the solar system for 10-year-olds"* — and Quizly generates the questions with AI. Review the draft, save it, share a 6-digit code (or a QR) and play live: players join from their phones and compete in real time.
 
 > 🚧 **Work in progress.** See the [roadmap](#roadmap) for the current status.
 
@@ -14,7 +14,7 @@ Create a quiz, share a 6-digit code and play live: players join from their phone
 - [x] **Phase 2** · Quiz editor and sample quizzes
 - [x] **Phase 3** · Real-time lobby (create game, join with code)
 - [x] **Phase 4** · Game loop (questions, timer, scoring, leaderboard)
-- [ ] **Phase 5** · AI question generation
+- [x] **Phase 5** · AI question generation
 - [ ] **Phase 6** · Polish and deployment
 
 ## Tech stack
