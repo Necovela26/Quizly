@@ -3,11 +3,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { QuizService } from '../quiz.service';
-import { Quiz, QuizRequest } from '../quiz.models';
+import { Difficulty, GenerateQuizRequest, Quiz, QuizRequest } from '../quiz.models';
 
 const OPTIONS_PER_QUESTION = 4;
 const DEFAULT_TIME_LIMIT = 20;
 const MAX_QUESTIONS = 50;
+
+
 
 type QuestionForm = FormGroup<{
   text: FormControl<string>;
@@ -37,6 +39,19 @@ export class QuizEditor implements OnInit {
 
   protected readonly optionLetters = ['A', 'B', 'C', 'D'];
   protected readonly maxQuestions = MAX_QUESTIONS;
+
+  // ===== Generación con IA =====
+  protected readonly aiPanelOpen = signal(false);
+  protected readonly generating = signal(false);
+  protected readonly aiError = signal<string | null>(null);
+  protected readonly aiDraftLoaded = signal(false);
+
+  protected readonly aiForm = this.fb.group({
+    topic: ['', [Validators.required, Validators.maxLength(200)]],
+    instructions: ['', Validators.maxLength(500)],
+    questionCount: [5, [Validators.required, Validators.min(3), Validators.max(15)]],
+    difficulty: ['medium' as Difficulty],
+  });
 
   protected readonly form = this.fb.group({
     title: ['', [Validators.required, Validators.maxLength(100)]],
@@ -113,6 +128,64 @@ export class QuizEditor implements OnInit {
     });
   }
 
+    // ===== Generar con IA =====
+
+  protected generateWithAi(): void {
+    if (this.aiForm.invalid) {
+      this.aiForm.markAllAsTouched();
+      return;
+    }
+
+    if (this.hasContent() &&
+        !confirm('Las preguntas que has escrito se sustituirán por las generadas. ¿Continuar?')) {
+      return;
+    }
+
+    const value = this.aiForm.getRawValue();
+    const request: GenerateQuizRequest = {
+      topic: value.topic.trim(),
+      instructions: value.instructions.trim() || null,
+      questionCount: value.questionCount,
+      difficulty: value.difficulty,
+    };
+
+    this.generating.set(true);
+    this.aiError.set(null);
+
+    this.quizService.generate(request).subscribe({
+      next: draft => {
+        this.fillForm(draft);
+        this.generating.set(false);
+        this.aiPanelOpen.set(false);
+        this.aiDraftLoaded.set(true);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.generating.set(false);
+        this.aiError.set(this.aiErrorMessage(error));
+      },
+    });
+  }
+
+  // ¿Hay algo escrito en las preguntas?
+  private hasContent(): boolean {
+    return this.questions.controls.some(question =>
+      question.controls.text.value.trim() !== '' ||
+      question.controls.options.controls.some(option => option.value.trim() !== ''));
+  }
+
+  private aiErrorMessage(error: HttpErrorResponse): string {
+    if (error.status === 429) {
+      return error.error?.detail
+        ?? 'Has generado varios quizzes seguidos. Espera un minuto y vuelve a intentarlo.';
+    }
+
+    if (error.status === 400 && error.error?.errors) {
+      return Object.values(error.error.errors as Record<string, string[]>).flat().join(' ');
+    }
+
+    return error.error?.detail ?? 'No se ha podido generar el quiz. Inténtalo de nuevo.';
+  }
+
   // ===== Conversiones =====
 
   private createQuestion(
@@ -146,7 +219,7 @@ export class QuizEditor implements OnInit {
     });
   }
 
-  private fillForm(quiz: Quiz): void {
+    private fillForm(quiz: QuizRequest): void {
     this.form.patchValue({
       title: quiz.title,
       description: quiz.description ?? '',
