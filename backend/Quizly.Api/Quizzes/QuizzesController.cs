@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Quizly.Api.Data;
+using Microsoft.AspNetCore.RateLimiting;
+using Quizly.Api.Ai;
 
 namespace Quizly.Api.Quizzes;
 
@@ -85,5 +87,32 @@ public class QuizzesController(QuizlyDbContext db) : ControllerBase
             .ExecuteDeleteAsync(ct);
 
         return deleted == 0 ? NotFound() : NoContent();
+    }
+
+    // POST api/quizzes/generate
+    // Genera un BORRADOR con IA. No se guarda: el profe lo revisa en el editor
+    [HttpPost("generate")]
+    [EnableRateLimiting("ai")]
+    public async Task<ActionResult<QuizRequest>> Generate(
+        GenerateQuizRequest request,
+        [FromServices] IQuestionGenerator generator,
+        CancellationToken ct)
+    {
+        var errors = GenerateQuizRequestValidator.Validate(request);
+        if (errors.Count > 0)
+            return ValidationProblem(new ValidationProblemDetails(errors));
+
+        try
+        {
+            return Ok(await generator.GenerateAsync(request, ct));
+        }
+        catch (QuestionGenerationException ex)
+        {
+            return Problem(
+                detail: ex.Message,
+                statusCode: ex.IsRateLimited
+                    ? StatusCodes.Status429TooManyRequests
+                    : StatusCodes.Status502BadGateway);
+        }
     }
 }

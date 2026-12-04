@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Quizly.Api.Data;
 using Quizly.Api.Data.Seed;
 using Quizly.Api.Games;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using Quizly.Api.Ai;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,6 +50,28 @@ builder.Services.AddHostedService<AbandonedGamesCleaner>();
 builder.Services.AddSingleton<GameNotifier>();
 builder.Services.AddHostedService<QuestionTimer>();
 
+
+// IA: configuración y cliente HTTP para Gemini
+builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
+builder.Services.AddHttpClient<IQuestionGenerator, GeminiQuestionGenerator>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
+
+// Límite de peticiones: como mucho 5 generaciones por minuto y por IP
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("ai", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes(1),
+        }));
+});
+
 var app = builder.Build();
 
 // ===== 2. PROCESAMIENTO DE PETICIONES (después de Build) =====
@@ -61,6 +86,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("Frontend");
+app.UseRateLimiter();
 
 app.MapGet("/api/health", async (QuizlyDbContext db) =>
 {
