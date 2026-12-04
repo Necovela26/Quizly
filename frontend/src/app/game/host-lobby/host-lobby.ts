@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { GameHubService, hubErrorMessage } from '../game-hub.service';
 import { GameCreated } from '../game.models';
 import { Podium } from '../podium/podium';
+import { toDataURL } from 'qrcode';
 
 const STORAGE_KEY = 'quizly.hostGame';
 
@@ -26,7 +27,8 @@ export class HostLobby implements OnInit, OnDestroy {
   protected readonly game = signal<GameCreated | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly players = this.gameHub.players;
-  protected readonly joinUrl = `${location.origin}/play`;
+  protected readonly joinUrl = `${location.host}/play`;
+  protected readonly qrCode = signal<string | null>(null);
 
   // ===== Nuevo: estado de la partida =====
   protected readonly phase = this.gameHub.phase;
@@ -40,7 +42,12 @@ export class HostLobby implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.game.set(await this.startOrResumeGame());
+      const game = await this.startOrResumeGame();
+      this.game.set(game);
+
+      // QR con el enlace directo a la partida (código ya incluido)
+      const link = `${location.origin}/play?code=${game.code}`;
+      this.qrCode.set(await toDataURL(link, { width: 240, margin: 1 }));
     } catch (error) {
       this.error.set(hubErrorMessage(error));
     }
