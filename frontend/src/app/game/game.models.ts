@@ -1,5 +1,6 @@
 export interface Player {
   nickname: string;
+  isConnected: boolean;
 }
 
 export interface GameCreated {
@@ -12,6 +13,7 @@ export interface JoinGameResult {
   code: string;
   quizTitle: string;
   nickname: string;
+  playerToken: string;
 }
 
 export type GamePhase = 'lobby' | 'question' | 'results' | 'finished';
@@ -51,4 +53,23 @@ export interface PlayerResult {
 
 export interface GameEnded {
   ranking: RankingEntry[];
+}
+
+// La respuesta del jugador a una pregunta concreta
+export interface MyAnswer {
+  questionNumber: number;
+  optionIndex: number;
+}
+
+// Estado completo de la partida que envía el servidor al reconectarse
+export interface GameState {
+  phase: GamePhase;
+  players: Player[];
+  question: GameQuestion | null;
+  secondsLeft: number;
+  answerCount: AnswerCount;
+  results: QuestionResults | null;
+  myResult: PlayerResult | null;
+  myAnswer: number | null;
+  finalRanking: RankingEntry[];
 }

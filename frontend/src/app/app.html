@@ -1,6 +1,11 @@
 <header class="app-header">
   <a routerLink="/quizzes" class="logo">Quizly</a>
 
+  <nav class="nav">
+    <a routerLink="/quizzes" routerLinkActive="active" class="nav-link">Mis quizzes</a>
+    <a routerLink="/play" class="btn btn-primary">Unirse a una partida</a>
+  </nav>
+
   <span class="status" [class]="state()">
     @switch (state()) {
       @case ('checking') { Comprobando conexión… }

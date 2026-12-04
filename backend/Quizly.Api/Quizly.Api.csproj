@@ -1,10 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-	<Version>0.1.0</Version>
+	<Version>0.2.0</Version>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>2979760a-88d6-405c-bd7d-28fac2f47a05</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

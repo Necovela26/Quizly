@@ -96,7 +96,8 @@ public class GameFlowTests
         Answer("player-0", optionIndex: 0, secondsAfterStart: 1);
         var results = session.EndQuestion()!;
 
-        Assert.False(results.Answers["player-0"].IsCorrect);
+        var token = session.Players[0].Token;
+        Assert.False(results.Answers[token].IsCorrect);
         Assert.Equal(0, results.Ranking[0].Score);
     }
 
@@ -189,17 +190,32 @@ public class GameFlowTests
     }
 
     [Fact]
-    public void Expired_question_is_ended_by_the_timer()
+    public void Expired_question_is_ended_by_the_timer_after_the_tolerance()
     {
         var session = CreateGameWithPlayers("Alba");
         session.Start(Questions, _start);
 
-        var endedTooSoon = _manager.EndExpiredQuestions(_start.AddSeconds(10));
-        var endedOnTime = _manager.EndExpiredQuestions(_start.AddSeconds(20));
+        // Justo en el límite: aún queda el margen para respuestas que vienen de camino
+        var endedAtTheLimit = _manager.EndExpiredQuestions(_start.AddSeconds(20));
+        var endedAfterTolerance = _manager.EndExpiredQuestions(
+            _start.AddSeconds(20) + GameSession.AnswerTolerance);
 
-        Assert.Empty(endedTooSoon);
-        Assert.Single(endedOnTime);
+        Assert.Empty(endedAtTheLimit);
+        Assert.Single(endedAfterTolerance);
         Assert.Equal(GameStatus.ShowingResults, session.Status);
+    }
+
+    [Fact]
+    public void Answer_slightly_after_the_time_limit_is_accepted()
+    {
+        var session = CreateGameWithPlayers("Alba");
+        session.Start(Questions, _start);
+
+        // Llega 300 ms tarde (por ejemplo, por la red), dentro del margen
+        _manager.SubmitAnswer("player-0", 1, _start.AddSeconds(20.3));
+        var results = session.EndQuestion()!;
+
+        Assert.Equal(500, results.Ranking[0].Score);  // cuenta como acierto en el último segundo
     }
 
     [Fact]

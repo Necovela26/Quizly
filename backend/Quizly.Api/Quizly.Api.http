@@ -48,3 +48,15 @@ GET {{host}}/api/quizzes/01a237fa-407d-760f-bf6c-d5bff4a9f733
 
 ### 5. Borrar un quiz (sustituye EL_ID por un id real)
 DELETE {{host}}/api/quizzes/01a237fa-407d-760f-bf6c-d5bff4a9f733
+
+
+### Generar un quiz con IA (borrador, no se guarda)
+POST {{host}}/api/quizzes/generate
+Content-Type: application/json
+
+{
+  "topic": "sumas con llevadas para niños de 3º de primaria",
+  "questionCount": 5,
+  "difficulty": "easy",
+  "instructions": "Solo números de dos cifras. Incluye al menos un problema corto con dinero, por ejemplo comprando chuches."
+}

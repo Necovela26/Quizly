@@ -7,6 +7,7 @@ public class GameManager
 {
     public const int MaxNicknameLength = 20;
     public static readonly TimeSpan HostGracePeriod = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan PlayerGracePeriod = TimeSpan.FromSeconds(30);
 
     // código de partida → partida
     private readonly ConcurrentDictionary<string, GameSession> _games = new();
@@ -66,7 +67,8 @@ public class GameManager
             return new DisconnectResult(session, WasHost: true);
         }
 
-        session.RemovePlayer(connectionId);
+        // Si se va un jugador, no se le borra: se le marca, por si vuelve
+        session.MarkPlayerDisconnected(connectionId, DateTime.UtcNow);
         return new DisconnectResult(session, WasHost: false);
     }
 
@@ -87,6 +89,38 @@ public class GameManager
         _connections[connectionId] = session.Code;
 
         return session;
+    }
+
+    public (GameSession Session, Player Player) ReconnectPlayer(string code, Guid playerToken, string connectionId)
+    {
+        if (_connections.ContainsKey(connectionId))
+            throw new GameException("Ya estás en una partida.");
+
+        if (!_games.TryGetValue(code?.Trim() ?? "", out var session))
+            throw new GameException("No se ha podido recuperar tu sitio en la partida.");
+
+        var (player, oldConnectionId) = session.ReconnectPlayer(playerToken, connectionId);
+
+        // Igual que con el host: si el servidor aún no se había enterado de que la conexión
+        // antigua se cortó, la soltamos ya para que su desconexión tardía no haga nada
+        _connections.TryRemove(oldConnectionId, out _);
+        _connections[connectionId] = session.Code;
+
+        return (session, player);
+    }
+
+    // Quita de las salas de espera a los jugadores que no han vuelto a tiempo
+    public IReadOnlyList<GameSession> RemoveAbandonedPlayers(DateTime now)
+    {
+        var changed = new List<GameSession>();
+
+        foreach (var session in _games.Values)
+        {
+            if (session.RemoveDisconnectedPlayers(now - PlayerGracePeriod))
+                changed.Add(session);
+        }
+
+        return changed;
     }
 
     // El host cierra la partida a propósito: se cierra al momento

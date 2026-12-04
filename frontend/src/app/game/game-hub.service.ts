@@ -1,8 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { environment } from '../../environments/environment';
-import { AnswerCount, GameCreated, GameEnded, GamePhase, GameQuestion,
-  JoinGameResult, Player, PlayerResult, QuestionResults, RankingEntry} from './game.models';
+import { AnswerCount, GameCreated, GameEnded, GamePhase, GameQuestion, GameState,
+  JoinGameResult, MyAnswer, Player, PlayerResult, QuestionResults, RankingEntry,
+} from './game.models';
 
 @Injectable({ providedIn: 'root' })
 export class GameHubService {
@@ -20,6 +21,7 @@ export class GameHubService {
   readonly results = signal<QuestionResults | null>(null);
   readonly myResult = signal<PlayerResult | null>(null);
   readonly finalRanking = signal<RankingEntry[]>([]);
+    readonly myAnswer = signal<MyAnswer | null>(null);
 
   private countdownId?: ReturnType<typeof setInterval>;
 
@@ -43,6 +45,12 @@ export class GameHubService {
     return connection.invoke<GameCreated>('ReconnectHost', code, hostToken);
   }
 
+  async reconnectPlayer(code: string, playerToken: string): Promise<JoinGameResult> {
+    const connection = await this.connect();
+    this.resetState();
+    return connection.invoke<JoinGameResult>('ReconnectPlayer', code, playerToken);
+  }
+
   async closeGame(): Promise<void> {
       if (this.connection?.state === HubConnectionState.Connected) {
           await this.connection.invoke('CloseGame');
@@ -58,6 +66,10 @@ export class GameHubService {
   }
 
   async submitAnswer(optionIndex: number): Promise<void> {
+    const question = this.question();
+    if (question) {
+      this.myAnswer.set({ questionNumber: question.number, optionIndex });
+    }
     await this.requireConnection().invoke('SubmitAnswer', optionIndex);
   }
 
@@ -85,6 +97,7 @@ export class GameHubService {
     connection.on('GameClosed', (reason: string) => this.closedReason.set(reason));
     connection.on('QuestionStarted', (question: GameQuestion) => this.onQuestionStarted(question));
     connection.on('AnswerCountChanged', (count: AnswerCount) => this.answerCount.set(count));
+    connection.on('GameState', (state: GameState) => this.applyState(state));
     connection.on('QuestionEnded', (results: QuestionResults) => {
       this.stopCountdown();
       this.results.set(results);
@@ -118,6 +131,7 @@ export class GameHubService {
     this.results.set(null);
     this.myResult.set(null);
     this.finalRanking.set([]);
+    this.myAnswer.set(null);
   }
 
     private onQuestionStarted(question: GameQuestion): void {
@@ -127,6 +141,28 @@ export class GameHubService {
     this.answerCount.set({ answered: 0, total: this.players().length });
     this.phase.set('question');
     this.startCountdown(question.timeLimitSeconds);
+  }
+
+    // Rellena todo el estado de golpe (al reconectarse)
+  private applyState(state: GameState): void {
+    this.players.set(state.players);
+    this.question.set(state.question);
+    this.answerCount.set(state.answerCount);
+    this.results.set(state.results);
+    this.myResult.set(state.myResult);
+    this.finalRanking.set(state.finalRanking);
+    this.myAnswer.set(
+      state.question && state.myAnswer !== null
+        ? { questionNumber: state.question.number, optionIndex: state.myAnswer }
+        : null,
+    );
+    this.phase.set(state.phase);
+
+    if (state.phase === 'question') {
+      this.startCountdown(state.secondsLeft);
+    } else {
+      this.stopCountdown();
+    }
   }
 
   private startCountdown(seconds: number): void {

@@ -4,6 +4,77 @@
     <a routerLink="/quizzes" class="btn">Volver</a>
   </div>
 
+    <!-- ===== Generar con IA ===== -->
+  <div class="ai-panel">
+    @if (!aiPanelOpen()) {
+      <button type="button" class="btn ai-toggle" (click)="aiPanelOpen.set(true)">
+        ✨ Generar con IA
+      </button>
+    } @else {
+      <form class="card ai-card" [formGroup]="aiForm" (ngSubmit)="generateWithAi()">
+        <div class="ai-header">
+          <h2>✨ Generar con IA</h2>
+          <button type="button" class="btn" (click)="aiPanelOpen.set(false)" [disabled]="generating()">
+            Cerrar
+          </button>
+        </div>
+
+        <label class="field">
+          <span>¿Sobre qué quieres el quiz?</span>
+          <input type="text" formControlName="topic"
+                 placeholder="Ej.: sumas con llevadas para 3º de primaria" />
+          @if (aiForm.controls.topic.touched && aiForm.controls.topic.invalid) {
+            <small class="error">Escribe el tema (máximo 200 caracteres).</small>
+          }
+        </label>
+
+        <label class="field">
+          <span>Indicaciones (opcional)</span>
+          <textarea formControlName="instructions" rows="3"
+                    placeholder="Ej.: solo números de dos cifras; incluye algún problema con dinero"></textarea>
+          <small class="hint">{{ aiForm.controls.instructions.value.length }} / 500</small>
+        </label>
+
+        <div class="ai-row">
+          <label class="field">
+            <span>Número de preguntas</span>
+            <input type="number" formControlName="questionCount" min="3" max="15" />
+            @if (aiForm.controls.questionCount.invalid) {
+              <small class="error">Entre 3 y 15.</small>
+            }
+          </label>
+
+          <label class="field">
+            <span>Dificultad</span>
+            <select formControlName="difficulty">
+              <option value="easy">Fácil</option>
+              <option value="medium">Media</option>
+              <option value="hard">Difícil</option>
+            </select>
+          </label>
+        </div>
+
+        @if (aiError()) {
+          <p class="error">{{ aiError() }}</p>
+        }
+
+        <button type="submit" class="btn btn-primary" [disabled]="generating()">
+          {{ generating() ? 'Generando… (puede tardar unos segundos)' : '✨ Generar preguntas' }}
+        </button>
+
+        <p class="hint">
+          La IA puede equivocarse: revisa siempre las preguntas y las respuestas correctas antes de guardar.
+        </p>
+      </form>
+    }
+  </div>
+
+  @if (aiDraftLoaded()) {
+    <div class="ai-notice">
+      ✨ Borrador generado con IA. Revisa cada pregunta y su respuesta correcta antes de guardar.
+    </div>
+  }
+
   @if (loading()) {
     <p>Cargando quiz…</p>
   } @else {

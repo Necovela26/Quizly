@@ -3,54 +3,37 @@
 namespace Quizly.Api.Games;
 
 // Envía a las pantallas los eventos del juego.
-// Lo usan tanto el hub como el temporizador en segundo plano.
+// Lo usan el hub y los procesos en segundo plano.
 public class GameNotifier(IHubContext<GameHub, IGameClient> hubContext)
 {
-    private const int RankingSize = 5;
+    public Task PlayersChanged(GameSession session) =>
+        Group(session).PlayersChanged(GameDtos.Players(session.Players));
+
+    public Task GameClosed(GameSession session, string reason) =>
+        Group(session).GameClosed(reason);
 
     public Task QuestionStarted(GameSession session, QuestionStart start) =>
-        Group(session).QuestionStarted(new QuestionDto(
-            start.Number,
-            start.Total,
-            start.Question.Text,
-            start.Question.Options,
-            start.Question.TimeLimitSeconds));
+        Group(session).QuestionStarted(GameDtos.Question(start));
 
     // Solo al host: los móviles no necesitan saber cuántos han respondido
     public Task AnswerCountChanged(GameSession session, AnswerReceived answer) =>
-        hubContext.Clients.Client(session.HostConnectionId)
-            .AnswerCountChanged(new AnswerCountDto(answer.Answered, answer.Total));
+        hubContext.Clients.Client(session.HostConnectionId).AnswerCountChanged(GameDtos.AnswerCount(answer));
 
     public async Task QuestionEnded(GameSession session, QuestionResults results)
     {
-        // A todos: la respuesta correcta y el top 5
-        await Group(session).QuestionEnded(new QuestionResultsDto(
-            results.CorrectIndex,
-            results.OptionCounts,
-            ToRanking(results.Ranking.Take(RankingSize)),
-            results.IsLastQuestion));
+        await Group(session).QuestionEnded(GameDtos.Results(results));
 
-        // A cada jugador: su propio resultado
-        for (var i = 0; i < results.Ranking.Count; i++)
+        // A cada jugador conectado, su propio resultado
+        foreach (var player in results.Ranking.Where(p => p.IsConnected))
         {
-            var player = results.Ranking[i];
-            results.Answers.TryGetValue(player.ConnectionId, out var answer);
-
-            await hubContext.Clients.Client(player.ConnectionId).YourResult(new PlayerResultDto(
-                Answered: answer is not null,
-                IsCorrect: answer?.IsCorrect ?? false,
-                Points: answer?.Points ?? 0,
-                TotalScore: player.Score,
-                Position: i + 1));
+            await hubContext.Clients.Client(player.ConnectionId)
+                .YourResult(GameDtos.PlayerResult(player, results));
         }
     }
 
     public Task GameEnded(GameSession session, IReadOnlyList<Player> ranking) =>
-        Group(session).GameEnded(new GameEndedDto(ToRanking(ranking)));
+        Group(session).GameEnded(new GameEndedDto(GameDtos.Ranking(ranking)));
 
     private IGameClient Group(GameSession session) =>
         hubContext.Clients.Group(GameHub.GroupName(session.Code));
-
-    private static List<RankingEntryDto> ToRanking(IEnumerable<Player> players) =>
-        players.Select(p => new RankingEntryDto(p.Nickname, p.Score)).ToList();
 }

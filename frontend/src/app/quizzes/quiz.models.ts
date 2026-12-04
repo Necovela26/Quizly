@@ -47,3 +47,14 @@ export interface OptionRequest {
   text: string;
   isCorrect: boolean;
 }
+
+// ===== Generación con IA =====
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export interface GenerateQuizRequest {
+  topic: string;
+  instructions: string | null;
+  questionCount: number;
+  difficulty: Difficulty;
+}

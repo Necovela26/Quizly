@@ -11,8 +11,17 @@
           <p class="quiz-title">{{ game.quizTitle }}</p>
 
           <div class="join-info">
-            <p>Entra en <strong>{{ joinUrl }}</strong> e introduce el código:</p>
-            <p class="code">{{ game.code.slice(0, 3) }} {{ game.code.slice(3) }}</p>
+            <div class="join-text">
+              <p>Entra en <strong>{{ joinUrl }}</strong> e introduce el código:</p>
+              <p class="code">{{ game.code.slice(0, 3) }} {{ game.code.slice(3) }}</p>
+            </div>
+
+            @if (qrCode(); as qr) {
+              <div class="qr">
+                <img [src]="qr" alt="Código QR para unirse a la partida" />
+                <span>o escanea</span>
+              </div>
+            }
           </div>
 
           <div class="players-header">
@@ -22,7 +31,7 @@
 
           <ul class="players">
             @for (player of players(); track player.nickname) {
-              <li class="player">{{ player.nickname }}</li>
+              <li class="player" [class.offline]="!player.isConnected">{{ player.nickname }}</li>
             } @empty {
               <li class="waiting">Esperando jugadores…</li>
             }
