@@ -84,7 +84,7 @@ cd frontend && npm test -- --watch=false
 1. Find your computer's local IP: `ipconfig` → IPv4 Address (e.g. `192.168.1.35`)
 2. Start the frontend with `ng serve --host 0.0.0.0`
 3. On the computer, open `http://192.168.1.35:4200` and start a game
-4. On the phone, open `http://192.168.1.35:4200/play` and enter the code
+4. On the phone, scan the QR code shown on the host screen (or open `http://192.168.1.35:4200/play` and enter the code)
 
 If the phone can't connect, allow ports `4200` and `5002` for private networks in the firewall.
 

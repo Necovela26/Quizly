@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GameHubService, hubErrorMessage } from '../game-hub.service';
 import { JoinGameResult } from '../game.models';
@@ -20,6 +20,8 @@ interface SavedPlayerGame {
 export class JoinGame implements OnInit, OnDestroy {
   private readonly gameHub = inject(GameHubService);
   private readonly fb = inject(FormBuilder).nonNullable;
+  // Llega del enlace /play?code=482915
+  readonly code = input<string>();
 
   protected readonly joined = signal<JoinGameResult | null>(null);
   protected readonly joining = signal(false);
@@ -59,6 +61,12 @@ export class JoinGame implements OnInit, OnDestroy {
   });
 
   async ngOnInit(): Promise<void> {
+    // Si viene un código válido en el enlace, lo dejamos escrito
+    const codeFromLink = this.code()?.trim();
+    if (codeFromLink && /^\d{6}$/.test(codeFromLink)) {
+      this.form.controls.code.setValue(codeFromLink);
+    }
+
     // Si este móvil ya estaba en una partida (por ejemplo, ha recargado), intentamos volver
     const saved = this.loadSavedGame();
     if (!saved) {
@@ -69,7 +77,6 @@ export class JoinGame implements OnInit, OnDestroy {
     try {
       this.joined.set(await this.gameHub.reconnectPlayer(saved.code, saved.playerToken));
     } catch {
-      // La partida ya no existe o ya no estamos en ella: mostramos el formulario normal
       this.clearSavedGame();
     } finally {
       this.resuming.set(false);
