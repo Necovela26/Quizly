@@ -4,11 +4,21 @@
     <span>Quizly</span>
   </a>
 
-  <nav class="nav">
-    <a routerLink="/quizzes" routerLinkActive="active" class="nav-link">Mis quizzes</a>
+    <nav class="nav">
+    @if (auth.isLoggedIn()) {
+      <a routerLink="/quizzes" routerLinkActive="active" class="nav-link">Mis quizzes</a>
+    }
+
     <a routerLink="/play" routerLinkActive="is-current" class="btn btn-primary join-button">
       Unirse a una partida
     </a>
+
+    @if (auth.isLoggedIn()) {
+      <span class="user-email">{{ auth.email() }}</span>
+      <button type="button" class="nav-link logout" (click)="auth.logout()">Cerrar sesión</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active" class="nav-link">Iniciar sesión</a>
+    }
   </nav>
 </header>
 
