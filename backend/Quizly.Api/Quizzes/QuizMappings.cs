@@ -10,6 +10,7 @@ public static class QuizMappings
     {
         Title = request.Title.Trim(),
         Description = NormalizeDescription(request.Description),
+        IsPublic = request.IsPublic,
         Questions = request.ToQuestions(),
     };
 
@@ -30,9 +31,10 @@ public static class QuizMappings
 
     // ===== Entidad → Contrato =====
 
-    public static QuizResponse ToResponse(this Quiz quiz) => quiz.ToResponse(quiz.Questions);
+    public static QuizResponse ToResponse(this Quiz quiz, string userId) =>
+        quiz.ToResponse(quiz.Questions, userId);
 
-    public static QuizResponse ToResponse(this Quiz quiz, IEnumerable<Question> questions) => new(
+    public static QuizResponse ToResponse(this Quiz quiz, IEnumerable<Question> questions, string userId) => new(
         quiz.Id,
         quiz.Title,
         quiz.Description,
@@ -44,7 +46,9 @@ public static class QuizMappings
             q.Options.OrderBy(o => o.Order)
                      .Select(o => new OptionResponse(o.Id, o.Text, o.IsCorrect))
                      .ToList()
-        )).ToList());
+        )).ToList(),
+        quiz.IsPublic,
+        QuizAccess.CanEdit(quiz, userId));
 
     // Si la descripción viene vacía o con espacios, se guarda como null
     public static string? NormalizeDescription(string? description) =>

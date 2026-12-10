@@ -1,62 +1,39 @@
 @host = http://localhost:5002
 
-### 1. Lista de quizzes (deben salir los 3 de ejemplo)
-GET {{host}}/api/quizzes
-
-### 2. Crear un quiz válido (debe devolver 201)
-POST {{host}}/api/quizzes
+### 1. Registro
+POST {{host}}/api/auth/register
 Content-Type: application/json
 
 {
-  "title": "Animales",
-  "description": "Quiz de prueba",
-  "questions": [
-    {
-      "text": "¿Cuál es el animal terrestre más rápido?",
-      "timeLimitSeconds": 15,
-      "options": [
-        { "text": "León", "isCorrect": false },
-        { "text": "Guepardo", "isCorrect": true },
-        { "text": "Caballo", "isCorrect": false },
-        { "text": "Gacela", "isCorrect": false }
-      ]
-    }
-  ]
+  "email": "profe@quizly.dev",
+  "password": "quizly123"
 }
 
-### 3. Crear un quiz inválido (debe devolver 400 con los errores)
-POST {{host}}/api/quizzes
+### 2. Login
+# @name login
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-  "title": "",
-  "questions": [
-    {
-      "text": "Pregunta sin respuesta correcta",
-      "options": [
-        { "text": "A", "isCorrect": false },
-        { "text": "B", "isCorrect": false },
-        { "text": "C", "isCorrect": false },
-        { "text": "D", "isCorrect": false }
-      ]
-    }
-  ]
+  "email": "profe@quizly.dev",
+  "password": "quizly123"
 }
 
-### 4. Ver un quiz (sustituye EL_ID por un id real)
-GET {{host}}/api/quizzes/01a237fa-407d-760f-bf6c-d5bff4a9f733
+### 3. Sin token: debe dar 401
+GET {{host}}/api/quizzes/mine
 
-### 5. Borrar un quiz (sustituye EL_ID por un id real)
-DELETE {{host}}/api/quizzes/01a237fa-407d-760f-bf6c-d5bff4a9f733
+### 4. Mis quizzes
+GET {{host}}/api/quizzes/mine
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### 5. Biblioteca pública
+GET {{host}}/api/quizzes/public
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Generar un quiz con IA (borrador, no se guarda)
-POST {{host}}/api/quizzes/generate
-Content-Type: application/json
+### 6. Copiar un quiz público (sustituye EL_ID)
+POST {{host}}/api/quizzes/01a2612b-6de9-767e-95bb-8404d87bdae7/copy
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-{
-  "topic": "sumas con llevadas para niños de 3º de primaria",
-  "questionCount": 5,
-  "difficulty": "easy",
-  "instructions": "Solo números de dos cifras. Incluye al menos un problema corto con dinero, por ejemplo comprando chuches."
-}
+### 7. Intentar borrar un quiz oficial: debe dar 404
+DELETE {{host}}/api/quizzes/01a2612b-6de9-767e-95bb-8404d87bdae7
+Authorization: Bearer {{login.response.body.$.accessToken}}
