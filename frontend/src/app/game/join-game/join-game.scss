@@ -3,12 +3,7 @@
   margin: 0 auto;
 }
 
-.card {
-  padding: 1.5rem;
-  background: white;
-  border: 1px solid #e3e6ef;
-  border-radius: 16px;
-}
+
 
 .center {
   text-align: center;
@@ -24,9 +19,7 @@ h1 {
   font-size: 3rem;
 }
 
-.hint {
-  color: #8a90a6;
-}
+
 
 .btn-primary {
   width: 100%;
@@ -37,24 +30,6 @@ h1 {
 
 // ===== Formulario =====
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-bottom: 1rem;
-
-  span {
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  input {
-    padding: 0.6rem 0.75rem;
-    border: 1px solid #d0d4e0;
-    border-radius: 8px;
-    font: inherit;
-  }
-}
 
 .code-input {
   font-size: 2rem !important;
@@ -70,7 +45,7 @@ h1 {
   justify-content: space-between;
   align-items: center;
   font-weight: 600;
-  color: #555b70;
+  color: var(--color-text-muted);
 }
 
 .countdown {
@@ -79,7 +54,7 @@ h1 {
   align-items: center;
   width: 3rem;
   height: 3rem;
-  background: #5b4cdb;
+  background: var(--color-primary);
   border-radius: 50%;
   color: white;
   font-size: 1.4rem;
@@ -137,12 +112,12 @@ h1 {
 
 .result {
   &.correct {
-    background: #eafaf1;
-    border-color: #2ecc71;
+    background: var(--color-success-soft);
+    border-color: var(--color-success);
   }
 
   &.wrong {
-    background: #fdecea;
+    background: var(--color-danger-soft);
     border-color: #e74c3c;
   }
 }
@@ -156,4 +131,40 @@ h1 {
 .summary {
   margin-top: 1rem;
   font-size: 1.1rem;
+}
+
+.leave-button {
+  display: block;
+  margin: 1.5rem auto 0;
+  padding: 0.5rem 1rem;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-danger);
+  }
+}
+
+.game-code {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  padding: 0.35rem 0.9rem;
+  margin: 0 auto 1rem;
+  background: var(--color-accent-soft);
+  border-radius: 999px;
+  color: var(--color-primary);
+  font-size: 0.9rem;
+
+  strong {
+    font-size: 1.05rem;
+    letter-spacing: 0.15rem;
+    font-variant-numeric: tabular-nums;
+  }
 }

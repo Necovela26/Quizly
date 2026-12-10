@@ -1,5 +1,9 @@
 # Quizly
 
+<p align="center">
+  <img src="docs/images/logo-full.png" alt="Quizly" width="160">
+</p>
+
 [![CI](https://github.com/Necovela26/Quizly/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Necovela26/Quizly/actions/workflows/ci.yml)
 
 **Real-time multiplayer quiz game with AI-generated questions.**

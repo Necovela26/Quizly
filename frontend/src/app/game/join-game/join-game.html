@@ -3,6 +3,12 @@
   <p class="center">Volviendo a la partida…</p>
   } @else if (joined(); as joined) {
 
+    @if (phase() !== 'finished' && !closedMessage()) {
+      <p class="game-code">
+        Partida <strong>{{ joined.code.slice(0, 3) }} {{ joined.code.slice(3) }}</strong>
+      </p>
+    }
+
   @if (closedMessage(); as reason) {
   <!-- La partida se ha cerrado -->
   <div class="card center">
@@ -93,6 +99,9 @@
     <button type="button" class="btn btn-primary" (click)="leave()">Jugar otra partida</button>
   </div>
   }
+  }
+  @if (phase() !== 'finished') {
+        <button type="button" class="leave-button" (click)="leave()">Salir de la partida</button>
   }
   }
 
