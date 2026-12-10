@@ -9,8 +9,9 @@ export class QuizService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/api/quizzes`;
 
-  getAll() {
-    return this.http.get<QuizSummary[]>(this.baseUrl);
+  // Los quizzes del creador que ha iniciado sesión
+  getMine() {
+    return this.http.get<QuizSummary[]>(`${this.baseUrl}/mine`);
   }
 
   getById(id: string) {

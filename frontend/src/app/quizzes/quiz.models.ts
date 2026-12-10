@@ -6,6 +6,9 @@ export interface QuizSummary {
   description: string | null;
   questionCount: number;
   createdAt: string;
+  isPublic: boolean;
+  isOfficial: boolean;
+  canEdit: boolean;     
 }
 
 export interface Quiz {
@@ -14,6 +17,8 @@ export interface Quiz {
   description: string | null;
   createdAt: string;
   questions: Question[];
+  isPublic: boolean;
+  canEdit: boolean;
 }
 
 export interface Question {
@@ -35,6 +40,7 @@ export interface QuizRequest {
   title: string;
   description: string | null;
   questions: QuestionRequest[];
+  isPublic?: boolean;
 }
 
 export interface QuestionRequest {

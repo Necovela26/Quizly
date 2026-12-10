@@ -1,0 +1,52 @@
+<section class="auth">
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="auth-header">
+      <img src="logo.png" alt="" class="auth-logo" />
+      <h1>{{ isRegister() ? 'Crea tu cuenta' : 'Hola de nuevo' }}</h1>
+      <p class="hint">
+        {{ isRegister()
+          ? 'Gratis. Solo necesitas un email y una contraseña.'
+          : 'Inicia sesión para crear y lanzar tus quizzes.' }}
+      </p>
+    </div>
+
+    <label class="field">
+      <span>Email</span>
+      <input type="email" formControlName="email" autocomplete="email" />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <small class="error">Escribe un email válido.</small>
+      }
+    </label>
+
+    <label class="field">
+      <span>Contraseña</span>
+      <input type="password" formControlName="password"
+             [attr.autocomplete]="isRegister() ? 'new-password' : 'current-password'" />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <small class="error">La contraseña tiene al menos 8 caracteres.</small>
+      } @else if (isRegister()) {
+        <small class="hint">Al menos 8 caracteres, con una minúscula y un número.</small>
+      }
+    </label>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <button type="submit" class="btn btn-primary submit" [disabled]="submitting()">
+      {{ submitting() ? 'Un momento…' : (isRegister() ? 'Crear cuenta' : 'Iniciar sesión') }}
+    </button>
+
+    <p class="switch">
+      @if (isRegister()) {
+        ¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a>
+      } @else {
+        ¿Es tu primera vez? <a routerLink="/register">Crea tu cuenta</a>
+      }
+    </p>
+
+    <p class="students hint">
+      ¿Eres alumno? No necesitas cuenta: <a routerLink="/play">únete a una partida</a>.
+    </p>
+  </form>
+</section>
