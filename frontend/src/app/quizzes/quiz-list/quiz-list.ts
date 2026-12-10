@@ -1,5 +1,4 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { QuizService } from '../quiz.service';
 import { QuizSummary } from '../quiz.models';
@@ -7,7 +6,7 @@ import { ConfirmService } from '../../core/confirm.service';
 
 @Component({
   selector: 'app-quiz-list',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink],
   templateUrl: './quiz-list.html',
   styleUrl: './quiz-list.scss',
 })
@@ -18,6 +17,21 @@ export class QuizList implements OnInit {
   protected readonly quizzes = signal<QuizSummary[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
+
+  // Tarjetas "fantasma" mientras carga
+  protected readonly skeletons = [1, 2, 3];
+
+  // Colores para distinguir las tarjetas
+  private readonly accents = ['#e2445c', '#2d7ff9', '#f5b301', '#22a06b', '#bb66fc'];
+
+  // Cada quiz tiene siempre el mismo color, calculado a partir de su id
+  protected accentFor(quiz: QuizSummary): string {
+    let hash = 0;
+    for (const char of quiz.id) {
+      hash = (hash * 31 + char.charCodeAt(0)) | 0;
+    }
+    return this.accents[Math.abs(hash) % this.accents.length];
+  }
 
   ngOnInit(): void {
     this.quizService.getAll().subscribe({

@@ -74,6 +74,7 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  white-space: nowrap;
   padding: 0.6rem 1.15rem;
   background: var(--color-surface);
   border: 2px solid var(--color-border);

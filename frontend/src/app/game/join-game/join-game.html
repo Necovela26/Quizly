@@ -3,11 +3,11 @@
   <p class="center">Volviendo a la partida…</p>
   } @else if (joined(); as joined) {
 
-    @if (phase() !== 'finished' && !closedMessage()) {
-      <p class="game-code">
-        Partida <strong>{{ joined.code.slice(0, 3) }} {{ joined.code.slice(3) }}</strong>
-      </p>
-    }
+  @if (phase() !== 'finished' && !closedMessage()) {
+  <p class="game-code">
+    Partida <strong>{{ joined.code.slice(0, 3) }} {{ joined.code.slice(3) }}</strong>
+  </p>
+  }
 
   @if (closedMessage(); as reason) {
   <!-- La partida se ha cerrado -->
@@ -23,11 +23,22 @@
   <!-- ===== Esperando a que empiece ===== -->
   @case ('lobby') {
   <div class="card center">
-    <p class="big-emoji">🎉</p>
+    <img src="logo.png" alt="" class="join-logo pulse" />
     <h1>¡Estás dentro, {{ joined.nickname }}!</h1>
-    <p>{{ joined.quizTitle }}</p>
-    <p class="hint">Mira la pantalla principal: la partida empezará enseguida.</p>
-    <p class="hint">Jugadores conectados: {{ players().length }}</p>
+    <p class="quiz-title">{{ joined.quizTitle }}</p>
+
+    <p class="hint">Esperando a que empiece la partida</p>
+    <div class="waiting-dots" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </div>
+
+    <ul class="mini-players">
+      @for (player of players(); track player.nickname) {
+      <li [class.me]="player.nickname === joined.nickname" [class.offline]="!player.isConnected">
+        {{ player.nickname }}
+      </li>
+      }
+    </ul>
   </div>
   }
 
@@ -101,14 +112,16 @@
   }
   }
   @if (phase() !== 'finished') {
-        <button type="button" class="leave-button" (click)="confirmLeave()">Salir de la partida</button>
+  <button type="button" class="leave-button" (click)="confirmLeave()">Salir de la partida</button>
   }
   }
 
   } @else {
   <!-- ===== Formulario para unirse ===== -->
-  <form class="card" [formGroup]="form" (ngSubmit)="join()">
-    <h1>Unirse a una partida</h1>
+  <form class="card center" [formGroup]="form" (ngSubmit)="join()">
+    <img src="logo.png" alt="" class="join-logo" />
+    <h1>¿Listo para jugar?</h1>
+    <p class="hint">Escribe el código que ves en la pantalla y tu apodo.</p>
 
     <label class="field">
       <span>Código de la partida</span>

@@ -35,6 +35,9 @@ export class QuizEditor implements OnInit {
   // Llega solo desde la URL /quizzes/:id/edit (gracias a withComponentInputBinding)
   readonly id = input<string>();
 
+  // Llega de /quizzes/new?ai=1 (botón "Crear con IA")
+  readonly ai = input<string>();
+
   protected readonly isEdit = computed(() => this.id() !== undefined);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -67,6 +70,10 @@ export class QuizEditor implements OnInit {
   }
 
   ngOnInit(): void {
+
+    if (this.ai()) {
+      this.aiPanelOpen.set(true);
+    }
     const id = this.id();
 
     if (id) {
