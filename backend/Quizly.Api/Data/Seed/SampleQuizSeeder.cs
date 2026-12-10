@@ -28,6 +28,7 @@ public static class SampleQuizSeeder
     {
         Title = sample.Title,
         Description = sample.Description,
+        IsPublic = true,
         Questions = sample.Questions.Select((question, questionIndex) => new Question
         {
             Text = question.Text,
