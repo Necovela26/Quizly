@@ -1,0 +1,18 @@
+<dialog #dialog class="confirm-dialog" (cancel)="onCancel($event)" (click)="onBackdropClick($event)">
+  @if (confirmService.pending(); as request) {
+    <div class="content">
+      <h2>{{ request.title }}</h2>
+      <p>{{ request.message }}</p>
+
+      <div class="actions">
+        <button type="button" class="btn" autofocus (click)="confirmService.close(false)">
+          {{ request.cancelText }}
+        </button>
+        <button type="button" class="btn" [class.btn-primary]="!request.danger" [class.danger]="request.danger"
+                (click)="confirmService.close(true)">
+          {{ request.confirmText }}
+        </button>
+      </div>
+    </div>
+  }
+</dialog>
