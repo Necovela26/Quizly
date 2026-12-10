@@ -5,6 +5,8 @@ using Quizly.Api.Games;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Quizly.Api.Ai;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -72,6 +74,41 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
+// Cuentas de ASP.NET Identity
+builder.Services.AddAuthorization();
+builder.Services
+    .AddIdentityApiEndpoints<IdentityUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequireUppercase = false;
+    })
+    .AddEntityFrameworkStores<QuizlyDbContext>();
+
+// SignalR: en los WebSockets el navegador no puede enviar la cabecera Authorization,
+// así que el token llega en la URL (?access_token=...) y lo leemos de ahí
+builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, options =>
+{
+    options.Events = new BearerTokenEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+
+            if (!string.IsNullOrEmpty(accessToken) &&
+                context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+            {
+                context.Token = accessToken;
+            }
+
+            return Task.CompletedTask;
+        },
+    };
+});
+
+
+
 var app = builder.Build();
 
 // ===== 2. PROCESAMIENTO DE PETICIONES (después de Build) =====
@@ -86,6 +123,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapGet("/api/health", async (QuizlyDbContext db) =>
@@ -98,6 +137,7 @@ app.MapGet("/api/health", async (QuizlyDbContext db) =>
 });
 
 app.MapControllers();
+app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>().WithTags("Auth");
 app.MapHub<GameHub>("/hubs/game");
 
 app.Run();
