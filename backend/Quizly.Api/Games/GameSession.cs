@@ -111,6 +111,23 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
         }
     }
 
+
+    // Un jugador sale de la partida a propósito
+    public void Leave(string connectionId, DateTime now)
+    {
+        lock (_lock)
+        {
+            if (!_players.TryGetValue(connectionId, out var player))
+                return;
+
+            if (Status == GameStatus.Lobby)
+                _players.Remove(connectionId);  // en la sala de espera desaparece y libera su apodo
+            else
+                _players[connectionId] = player with { DisconnectedAt = now };  // en partida conserva sus puntos
+        }
+    }
+
+
     // En la sala de espera, quita a los que se desconectaron antes de 'disconnectedBefore'.
     // Durante la partida no se quita a nadie: conservan su puntuación en la clasificación.
     public bool RemoveDisconnectedPlayers(DateTime disconnectedBefore)
@@ -310,4 +327,5 @@ public class GameSession(string code, string hostConnectionId, Guid quizId, stri
             .OrderByDescending(p => p.Score)
             .ThenBy(p => p.JoinedAt)
             .ToList();
+
 }

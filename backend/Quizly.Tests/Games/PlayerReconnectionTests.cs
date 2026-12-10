@@ -149,4 +149,31 @@ public class PlayerReconnectionTests
         Assert.Equal(15, state.SecondsLeft);      // 20 s de pregunta − 5 s que han pasado
         Assert.Null(state.Question.GetType().GetProperty("CorrectIndex"));  // ¡sin la respuesta correcta!
     }
+
+
+    // ===== Salir a propósito =====
+
+    [Fact]
+    public void Player_leaving_the_lobby_is_removed_and_frees_the_nickname()
+    {
+        var (session, _) = CreateGame();
+
+        var left = _manager.LeaveGame("player-0");
+
+        Assert.Same(session, left);
+        Assert.DoesNotContain(session.Players, p => p.Nickname == "Alba");
+        _manager.JoinGame(session.Code, "someone-else", "Alba");  // el apodo ya está libre
+    }
+
+    [Fact]
+    public void Player_leaving_during_the_game_stays_in_the_ranking()
+    {
+        var (session, _) = CreateGame();
+        session.Start(Questions, _start);
+
+        _manager.LeaveGame("player-0");
+
+        var alba = Assert.Single(session.Players, p => p.Nickname == "Alba");
+        Assert.False(alba.IsConnected);
+    }
 }

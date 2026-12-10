@@ -75,6 +75,17 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
             await notifier.GameClosed(session, "El anfitrión ha cerrado la partida.");
     }
 
+    public async Task LeaveGame()
+    {
+        var session = gameManager.LeaveGame(Context.ConnectionId);
+
+        if (session is not null)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(session.Code));
+            await notifier.PlayersChanged(session);
+        }
+    }
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var result = gameManager.Disconnect(Context.ConnectionId);

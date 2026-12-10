@@ -137,6 +137,21 @@ public class GameManager
         return session;
     }
 
+    // Un jugador sale de la partida a propósito (el host usa CloseGame)
+    public GameSession? LeaveGame(string connectionId)
+    {
+        if (!_connections.TryGetValue(connectionId, out var code)
+            || !_games.TryGetValue(code, out var session)
+            || session.HostConnectionId == connectionId)
+        {
+            return null;
+        }
+
+        _connections.TryRemove(connectionId, out _);
+        session.Leave(connectionId, DateTime.UtcNow);
+        return session;
+    }
+
     // Cierra las partidas cuyo host lleva fuera más del tiempo de cortesía
     public IReadOnlyList<GameSession> CloseAbandonedGames(DateTime now)
     {

@@ -121,15 +121,15 @@ export class JoinGame implements OnInit, OnDestroy {
 
   protected async leave(): Promise<void> {
     this.clearSavedGame();
+    await this.gameHub.leaveGame();
     await this.gameHub.disconnect();
     this.joined.set(null);
     this.form.controls.code.reset();
   }
 
   ngOnDestroy(): void {
-    // Salir de la pantalla dentro de la app = irse de la partida a propósito
     this.clearSavedGame();
-    this.gameHub.disconnect();
+    this.gameHub.leaveGame().finally(() => this.gameHub.disconnect());
   }
 
   // ===== sessionStorage =====

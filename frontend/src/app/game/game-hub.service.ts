@@ -57,6 +57,12 @@ export class GameHubService {
       }
   }
 
+  async leaveGame(): Promise<void> {
+    if (this.connection?.state === HubConnectionState.Connected) {
+      await this.connection.invoke('LeaveGame');
+    }
+  }
+
   async startGame(): Promise<void> {
     await this.requireConnection().invoke('StartGame');
   }
