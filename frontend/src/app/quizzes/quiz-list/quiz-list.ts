@@ -34,7 +34,7 @@ export class QuizList implements OnInit {
   }
 
   ngOnInit(): void {
-    this.quizService.getAll().subscribe({
+    this.quizService.getMine().subscribe({
       next: quizzes => {
         this.quizzes.set(quizzes);
         this.loading.set(false);

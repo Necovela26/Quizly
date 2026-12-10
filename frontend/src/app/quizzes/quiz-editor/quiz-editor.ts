@@ -30,6 +30,7 @@ export class QuizEditor implements OnInit {
   private readonly quizService = inject(QuizService);
   private readonly router = inject(Router);
   private readonly confirmService = inject(ConfirmService);
+  protected readonly isPublic = signal(false);
   
 
   // Llega solo desde la URL /quizzes/:id/edit (gracias a withComponentInputBinding)
@@ -237,10 +238,11 @@ export class QuizEditor implements OnInit {
   }
 
     private fillForm(quiz: QuizRequest): void {
-    this.form.patchValue({
-      title: quiz.title,
-      description: quiz.description ?? '',
-    });
+      this.isPublic.set(quiz.isPublic ?? false);
+      this.form.patchValue({
+        title: quiz.title,
+        description: quiz.description ?? '',
+      });
 
     this.questions.clear();
     for (const question of quiz.questions) {
