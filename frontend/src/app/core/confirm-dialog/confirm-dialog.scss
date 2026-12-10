@@ -1,0 +1,56 @@
+.confirm-dialog {
+  width: min(92vw, 420px);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+
+  &[open] {
+    animation: pop-in 0.18s ease-out;
+  }
+
+  // El fondo oscuro detrás del diálogo
+  &::backdrop {
+    background: rgba(30, 22, 51, 0.45);
+    backdrop-filter: blur(3px);
+  }
+}
+
+.content {
+  padding: 1.5rem;
+}
+
+h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.3rem;
+}
+
+p {
+  margin: 0 0 1.5rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.danger {
+  background: var(--color-danger);
+  border-color: transparent;
+  color: white;
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

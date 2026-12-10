@@ -4,6 +4,7 @@ import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Va
 import { Router, RouterLink } from '@angular/router';
 import { QuizService } from '../quiz.service';
 import { Difficulty, GenerateQuizRequest, Quiz, QuizRequest } from '../quiz.models';
+import { ConfirmService } from '../../core/confirm.service';
 
 const OPTIONS_PER_QUESTION = 4;
 const DEFAULT_TIME_LIMIT = 20;
@@ -28,6 +29,8 @@ export class QuizEditor implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly quizService = inject(QuizService);
   private readonly router = inject(Router);
+  private readonly confirmService = inject(ConfirmService);
+  
 
   // Llega solo desde la URL /quizzes/:id/edit (gracias a withComponentInputBinding)
   readonly id = input<string>();
@@ -130,15 +133,22 @@ export class QuizEditor implements OnInit {
 
     // ===== Generar con IA =====
 
-  protected generateWithAi(): void {
+  protected async generateWithAi(): Promise<void> {
     if (this.aiForm.invalid) {
       this.aiForm.markAllAsTouched();
       return;
     }
 
-    if (this.hasContent() &&
-        !confirm('Las preguntas que has escrito se sustituirán por las generadas. ¿Continuar?')) {
-      return;
+    if (this.hasContent()) {
+      const confirmed = await this.confirmService.confirm({
+        title: '¿Sustituir las preguntas?',
+        message: 'Las preguntas que has escrito se sustituirán por las que genere la IA.',
+        confirmText: 'Sustituir',
+      });
+
+      if (!confirmed) {
+        return;
+      }
     }
 
     const value = this.aiForm.getRawValue();

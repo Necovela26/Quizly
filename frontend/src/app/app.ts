@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { HealthService } from './core/health.service';
+import { ConfirmDialog } from './core/confirm-dialog/confirm-dialog';
 
 type ConnectionState = 'checking' | 'connected' | 'error';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ConfirmDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

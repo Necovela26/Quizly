@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { QuizService } from '../quiz.service';
 import { QuizSummary } from '../quiz.models';
+import { ConfirmService } from '../../core/confirm.service';
 
 @Component({
   selector: 'app-quiz-list',
@@ -12,6 +13,7 @@ import { QuizSummary } from '../quiz.models';
 })
 export class QuizList implements OnInit {
   private readonly quizService = inject(QuizService);
+  private readonly confirmService = inject(ConfirmService);
 
   protected readonly quizzes = signal<QuizSummary[]>([]);
   protected readonly loading = signal(true);
@@ -30,8 +32,15 @@ export class QuizList implements OnInit {
     });
   }
 
-  protected delete(quiz: QuizSummary): void {
-    if (!confirm(`¿Seguro que quieres borrar "${quiz.title}"?`)) {
+  protected async delete(quiz: QuizSummary): Promise<void> {
+    const confirmed = await this.confirmService.confirm({
+      title: '¿Borrar este quiz?',
+      message: `Se borrará "${quiz.title}" con todas sus preguntas. Esta acción no se puede deshacer.`,
+      confirmText: 'Borrar',
+      danger: true,
+    });
+
+    if (!confirmed) {
       return;
     }
 
