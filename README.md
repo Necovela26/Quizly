@@ -1,124 +1,131 @@
-# Quizly
+<p align="center">
+  <img src="docs/images/logo-full.png" alt="Quizly" width="320" />
+</p>
 
-[![CI](https://github.com/Necovela26/Quizly/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Necovela26/Quizly/actions/workflows/ci.yml)
+<p align="center">
+  <strong>Real-time multiplayer quiz game.</strong><br />
+  Create a quiz by hand or let AI write it, share a code and play live from any phone.
+</p>
 
-**Real-time multiplayer quiz game with AI-generated questions.**
+<p align="center">
+  <a href="https://github.com/Necovela26/Quizly/actions/workflows/ci.yml"><img src="https://github.com/Necovela26/Quizly/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10" />
+  <img src="https://img.shields.io/badge/Angular-22-DD0031" alt="Angular 22" />
+  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1" alt="PostgreSQL 17" />
+</p>
 
-Create a quiz, share a 6-digit code and play live: players join from their phones and compete in real time. Describe what you want to practice — *"the planets of the solar system for 10-year-olds"* — and Quizly generates the questions with AI. Review the draft, save it, share a 6-digit code (or a QR) and play live: players join from their phones and compete in real time.
+<p align="center">
+  <a href="https://quizly-32co.onrender.com"><strong>▶ Try the live demo</strong></a>
+</p>
 
-> 🚧 **Work in progress.** See the [roadmap](#roadmap) for the current status.
+> The demo runs on a free plan: if nobody has used it for a while, the server takes about a minute to wake up. The interface is in Spanish.
 
-## Roadmap
 
-- [x] **Phase 1** · Project setup, database and CI
-- [x] **Phase 2** · Quiz editor and sample quizzes
-- [x] **Phase 3** · Real-time lobby (create game, join with code)
-- [x] **Phase 4** · Game loop (questions, timer, scoring, leaderboard)
-- [x] **Phase 5** · AI question generation
-- [ ] **Phase 6** · Polish and deployment
+## What is Quizly?
 
-## Tech stack
+Quizly is a Kahoot-style game for any group: friends, family, a team at work or a class. One person hosts the game on a big screen and everybody else joins from their phone with a code or a QR, **no account needed**. Questions appear at the same time for everyone, and faster correct answers score more points.
 
-| Layer | Technology |
+## Features
+
+**For hosts**
+- ✨ **AI-generated quizzes**: describe a topic, pick difficulty and number of questions, add extra instructions, and get an editable draft in seconds
+- ✏️ Quiz editor with 2–4 options per question and a time limit for each one
+- 📚 **Public library**: browse quizzes shared by other users, preview them and copy them to your account
+- 🔒 Private by default, public with one switch; only the owner can edit
+- 🖥️ Lobby with game code and QR, live questions, results after each question and a final podium
+
+**For players**
+- 📱 Join from any device with a 6-character code or by scanning the QR
+- ⚡ Speed-based scoring: from 1000 points for an instant answer down to 500
+- 🔄 Reload-proof: players and host can refresh the page and get back into the game
+
+## Screenshots
+
+| Library | AI generation |
 |---|---|
-| Frontend | Angular |
-| Backend | ASP.NET Core (.NET 10) |
-| Real-time | SignalR |
-| Database | PostgreSQL + Entity Framework Core |
-| Infrastructure | Docker Compose, GitHub Actions |
+| ![Library](docs/images/screenshot-library.png) | ![AI generation](docs/images/screenshot-ai.png) |
+
+| Lobby | Question (mobile) | Podium |
+|---|---|---|
+| ![Lobby](docs/images/screenshot-lobby.png) | ![Question](docs/images/screenshot-question.png) | ![Podium](docs/images/screenshot-podium.png) |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Host["Host screen<br/>(Angular)"] -- SignalR --> API
-    Player["Player phone<br/>(Angular)"] -- SignalR --> API
-    API["ASP.NET Core API<br/>(.NET 10)"] -- EF Core --> DB[("PostgreSQL")]
-    API -. planned .-> AI["AI provider"]
+    Host["Host browser<br/>Angular"] -- "REST + SignalR" --> Api["ASP.NET Core API<br/>.NET 10"]
+    Players["Players' phones<br/>Angular"] -- "SignalR (WebSockets)" --> Api
+    Api -- "EF Core" --> Db[("PostgreSQL")]
+    Api -- "Structured output" --> Gemini["Google Gemini"]
 ```
 
-**Key design decision:** the server is the single source of truth. It controls the timer and never sends the correct answer to players until the question ends, so nobody can cheat by inspecting the browser.
+| Layer | Technology |
+|---|---|
+| Frontend | Angular 22 (standalone components, signals, typed reactive forms), SCSS design tokens |
+| Real time | ASP.NET Core SignalR with a strongly typed hub |
+| Backend | ASP.NET Core 10 controllers, EF Core 10, ASP.NET Identity (bearer tokens) |
+| Database | PostgreSQL 17 (Neon in production, Docker locally) |
+| AI | Google Gemini REST API with JSON schema output |
+| Tests and CI | xUnit, Vitest, GitHub Actions |
+| Hosting | Render (Docker for the API, static site for the web), deployed after CI passes |
 
-**Game state in memory:** active games live in memory, not in the database. A game lasts a few minutes and changes many times per second, so memory is much faster, and losing an unfinished game on a restart is acceptable. To run several server instances, the state would move to Redis and SignalR would use the Redis backplane.
+## Engineering highlights
 
-**Host reconnection:** reloading the host page does not end the game. `CreateGame` returns a secret host token that the frontend keeps in `sessionStorage`; after a reload, the page calls `ReconnectHost` with it. If the host does not come back within 30 seconds, a background service closes the game and notifies the players. Closing the game from the UI ends it immediately.
+- **Game state machine in memory**: `Lobby → QuestionActive → ShowingResults → Finished`, thread-safe with locks, and idempotent question closing, so the timer and the last answer can never close a question twice.
+- **Server-authoritative timer**: a background service ends expired questions; answers get a small network tolerance, and points are calculated on the server.
+- **Reconnection**: host and players get a private token; on reload they recover their seat and a full snapshot of the game. Disconnected players keep their place for 30 seconds, and abandoned games are cleaned up automatically.
+- **AI that the app can trust**: Gemini answers with a JSON schema, every draft goes through the same validator as a hand-written quiz, failed attempts are retried, and generation is rate-limited per IP (aware of the hosting proxy).
+- **Accounts without a third-party service**: ASP.NET Identity endpoints with access and refresh tokens; the web refreshes the session before it expires and shares one refresh between concurrent requests.
+- **Production details**: configuration through environment variables, secrets never in the repository, migrations on startup, data protection keys stored in the database so sessions survive deploys, and a "waking up" banner for the free plan's cold starts.
 
-**AI generation:** the AI only produces a *draft*: it goes through the same validation as hand-made quizzes and the teacher reviews it in the editor before saving. Gemini is asked for JSON with a fixed schema; invalid answers are retried once. The provider sits behind an `IQuestionGenerator` interface, so it can be swapped, and it is replaced by a fake HTTP handler in tests. Requests are rate-limited per IP.
+## Run locally
 
-## Getting started
-
-### Prerequisites
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Node.js](https://nodejs.org/) (LTS) and Angular CLI: `npm install -g @angular/cli`
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-
-### Run locally
+**Requirements:** .NET 10 SDK, Node.js 24, Docker Desktop and a free [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Necovela26/Quizly.git
-cd Quizly
-
-# 2. Start the database
+# 1. Database (PostgreSQL on port 5433)
 docker compose up -d
 
-# 3. Start the API (http://localhost:5002)
-dotnet run --project backend/Quizly.Api
+# 2. Gemini key, stored outside the repository with User Secrets
+dotnet user-secrets set "Gemini:ApiKey" "YOUR_KEY" --project backend/Quizly.Api
 
-# 4. In another terminal, start the frontend (http://localhost:4200)
+# 3. API on http://localhost:5002 (applies migrations and loads sample quizzes)
+dotnet run --project backend/Quizly.Api --launch-profile http
+
+# 4. Web on http://localhost:4200, in another terminal
 cd frontend
-npm install
-ng serve
+npm ci
+npm start
 ```
 
-Open http://localhost:4200 — you should see **Conectado ✅**.
+Open http://localhost:4200, create an account with **"Iniciar sesión" → "Crea tu cuenta"** and start hosting. Players join from **"Unirse a una partida"**, without an account.
 
-### Run tests
+To play from a phone on the same Wi-Fi, run `npm start -- --host 0.0.0.0` and open `http://YOUR-PC-IP:4200` on the phone (you may need to allow port 5002 in the firewall).
+
+### Tests
 
 ```bash
-dotnet test Quizly.slnx
+dotnet test
 cd frontend && npm test -- --watch=false
 ```
 
-### Play from your phone (same Wi-Fi)
+## Configuration
 
-1. Find your computer's local IP: `ipconfig` → IPv4 Address (e.g. `192.168.1.35`)
-2. Start the frontend with `ng serve --host 0.0.0.0`
-3. On the computer, open `http://192.168.1.35:4200` and start a game
-4. On the phone, scan the QR code shown on the host screen (or open `http://192.168.1.35:4200/play` and enter the code)
+In production every setting comes from environment variables (`:` becomes `__`):
 
-If the phone can't connect, allow ports `4200` and `5002` for private networks in the firewall.
+| Variable | Description |
+|---|---|
+| `ConnectionStrings__Quizly` | PostgreSQL connection string |
+| `Gemini__ApiKey` | Gemini API key |
+| `Gemini__Model` | Gemini model (default in `appsettings.json`) |
+| `Gemini__TimeoutSeconds` | Timeout per AI request (default 90) |
+| `Cors__AllowedOrigins__0` | URL of the web app allowed to call the API |
 
+## Roadmap
 
-### AI question generation (optional)
+- [ ] Short explanation of the correct answer after each question
+- [ ] Quiz categories and filters in the library
 
-Quizly uses the Gemini API (free tier) to generate question drafts.
+## Author
 
-1. Create a free API key in [Google AI Studio](https://aistudio.google.com/)
-2. Store it with User Secrets (never in `appsettings.json`):
-   - Visual Studio: right-click `Quizly.Api` → **Manage User Secrets** and add:
-     ```json
-     { "Gemini": { "ApiKey": "YOUR_KEY" } }
-     ```
-   - Or from the terminal:
-     ```bash
-     dotnet user-secrets set "Gemini:ApiKey" "YOUR_KEY" --project backend/Quizly.Api
-     ```
-3. The model is set in `appsettings.json` (`Gemini:Model`)
-
-Without a key, everything else works; only AI generation returns an error.
-
-## Troubleshooting
-
-**The app shows "Sin conexión" / the health check returns 503**
-The database runs on port **5433** (not the default 5432) to avoid conflicts with a local PostgreSQL installation. Make sure the container is running with `docker ps`.
-
-## Workflow
-
-- **Branching:** GitFlow (`main`, `develop`, `feature/*`, `release/*`, `hotfix/*`)
-- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/)
-
-## License
-
-[MIT](LICENSE)
+Made by **[Neco Velategui](https://www.linkedin.com/in/neco-velategui-prieto-574773313/)** as a portfolio project.

@@ -1,34 +1,107 @@
 <section class="page">
-  <div class="page-header">
-    <h1>Mis quizzes</h1>
-    <a routerLink="/quizzes/new" class="btn btn-primary">+ Nuevo quiz</a>
+
+  <!-- ===== Portada ===== -->
+  <div class="hero">
+    <div class="hero-text">
+      <h1>Tus quizzes</h1>
+      <p>Crea un quiz, compártelo con un código y jugad en directo.</p>
+    </div>
+    <div class="hero-actions">
+      <a routerLink="/quizzes/new" [queryParams]="{ ai: 1 }" class="btn btn-accent">✨ Crear con IA</a>
+      <a routerLink="/quizzes/new" class="btn btn-light">+ Nuevo quiz</a>
+    </div>
   </div>
 
-  @if (loading()) {
-    <p>Cargando quizzes…</p>
-  } @else if (error()) {
-    <p class="error">No se han podido cargar los quizzes. ¿Está la API arrancada?</p>
-  } @else {
-    @for (quiz of quizzes(); track quiz.id) {
-      <article class="quiz-card">
-        <div>
-          <h2>{{ quiz.title }}</h2>
-          @if (quiz.description) {
-            <p class="description">{{ quiz.description }}</p>
-          }
-          <p class="meta">
-            {{ quiz.questionCount }} preguntas · {{ quiz.createdAt | date: 'dd/MM/yyyy' }}
-          </p>
-        </div>
+  <!-- ===== Pestañas ===== -->
+  <nav class="tabs" aria-label="Tipo de quizzes">
+    <a routerLink="/quizzes" class="tab"
+       [class.active]="activeTab() === 'mine'"
+       [attr.aria-current]="activeTab() === 'mine' ? 'page' : null">
+      Mis quizzes
+    </a>
+    <a routerLink="/quizzes" [queryParams]="{ tab: 'library' }" class="tab"
+       [class.active]="activeTab() === 'library'"
+       [attr.aria-current]="activeTab() === 'library' ? 'page' : null">
+      📚 Biblioteca
+    </a>
+  </nav>
 
-        <div class="actions">
-          <a [routerLink]="['/host', quiz.id]" class="btn btn-primary">Jugar</a>
-          <a [routerLink]="['/quizzes', quiz.id, 'edit']" class="btn">Editar</a>
-          <button type="button" class="btn btn-danger" (click)="delete(quiz)">Borrar</button>
+  @if (loading()) {
+    <!-- ===== Cargando ===== -->
+    <div class="grid">
+      @for (item of skeletons; track item) {
+        <div class="quiz-card skeleton"></div>
+      }
+    </div>
+
+  } @else if (error()) {
+    <!-- ===== Error ===== -->
+    <div class="card state">
+      <p class="state-emoji">🔌</p>
+      <h2>No se han podido cargar los quizzes</h2>
+      <p class="hint">Comprueba tu conexión y vuelve a intentarlo.</p>
+    </div>
+
+  } @else if (quizzes().length === 0) {
+    <!-- ===== Vacío ===== -->
+    @if (activeTab() === 'mine') {
+      <div class="card state">
+        <p class="state-emoji">🎲</p>
+        <h2>Todavía no tienes quizzes</h2>
+        <p class="hint">Crea el primero, deja que la IA te prepare un borrador o copia uno de la biblioteca.</p>
+        <div class="state-actions">
+          <a routerLink="/quizzes/new" [queryParams]="{ ai: 1 }" class="btn btn-accent">✨ Crear con IA</a>
+          <a routerLink="/quizzes" [queryParams]="{ tab: 'library' }" class="btn">📚 Ver la biblioteca</a>
         </div>
-      </article>
-    } @empty {
-      <p>Todavía no hay quizzes. ¡Crea el primero!</p>
+      </div>
+    } @else {
+      <div class="card state">
+        <p class="state-emoji">📚</p>
+        <h2>La biblioteca está vacía</h2>
+        <p class="hint">Cuando un profe haga público uno de sus quizzes, aparecerá aquí.</p>
+      </div>
     }
+
+  } @else {
+    <!-- ===== Quizzes ===== -->
+    <div class="grid">
+      @for (quiz of quizzes(); track quiz.id) {
+        <article class="quiz-card" [style.--accent]="accentFor(quiz)">
+          <div>
+            <h2>{{ quiz.title }}</h2>
+            @if (quiz.description) {
+              <p class="description">{{ quiz.description }}</p>
+            }
+            <div class="meta">
+              <span class="chip">📝 {{ quiz.questionCount }} {{ quiz.questionCount === 1 ? 'pregunta' : 'preguntas' }}</span>
+
+              @if (activeTab() === 'mine') {
+                @if (quiz.isPublic) {
+                  <span class="chip">🌍 Público</span>
+                }
+              } @else {
+                @if (quiz.isOfficial) {
+                  <span class="chip chip-official">⭐ Oficial</span>
+                } @else if (quiz.canEdit) {
+                  <span class="chip">👤 Tuyo</span>
+                }
+              }
+            </div>
+          </div>
+
+          <div class="actions">
+            <a [routerLink]="['/host', quiz.id]" class="btn btn-primary">▶ Jugar</a>
+
+            @if (activeTab() === 'mine') {
+              <a [routerLink]="['/quizzes', quiz.id, 'edit']" class="btn">Editar</a>
+              <button type="button" class="btn icon-button" (click)="delete(quiz)"
+                      aria-label="Borrar quiz" title="Borrar">🗑️</button>
+            } @else {
+              <a [routerLink]="['/quizzes', quiz.id, 'preview']" class="btn">👀 Ver</a>
+            }
+          </div>
+        </article>
+      }
+    </div>
   }
 </section>

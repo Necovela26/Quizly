@@ -5,7 +5,8 @@
 public record QuizRequest(
     string Title,
     string? Description,
-    List<QuestionRequest> Questions);
+    List<QuestionRequest> Questions,
+    bool IsPublic = false);
 
 public record QuestionRequest(
     string Text,
@@ -24,7 +25,10 @@ public record QuizSummaryResponse(
     string Title,
     string? Description,
     int QuestionCount,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    bool IsPublic,
+    bool IsOfficial,
+    bool CanEdit);
 
 // Para ver un quiz completo
 public record QuizResponse(
@@ -32,7 +36,9 @@ public record QuizResponse(
     string Title,
     string? Description,
     DateTime CreatedAt,
-    List<QuestionResponse> Questions);
+    List<QuestionResponse> Questions,
+    bool IsPublic,
+    bool CanEdit);
 
 public record QuestionResponse(
     Guid Id,

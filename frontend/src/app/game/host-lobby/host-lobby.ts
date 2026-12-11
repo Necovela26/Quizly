@@ -4,6 +4,8 @@ import { GameHubService, hubErrorMessage } from '../game-hub.service';
 import { GameCreated } from '../game.models';
 import { Podium } from '../podium/podium';
 import { toDataURL } from 'qrcode';
+import { Router } from '@angular/router';
+import { ConfirmService } from '../../core/confirm.service';
 
 const STORAGE_KEY = 'quizly.hostGame';
 
@@ -21,7 +23,8 @@ interface SavedHostGame {
 })
 export class HostLobby implements OnInit, OnDestroy {
   private readonly gameHub = inject(GameHubService);
-
+  private readonly router = inject(Router);
+  private readonly confirmService = inject(ConfirmService);
   readonly quizId = input.required<string>();
 
   protected readonly game = signal<GameCreated | null>(null);
@@ -66,6 +69,24 @@ export class HostLobby implements OnInit, OnDestroy {
 
   protected nextQuestion(): Promise<void> {
     return this.runAction(() => this.gameHub.nextQuestion());
+  }
+
+  protected async closeGame(): Promise<void> {
+    if (this.players().length > 0) {
+      const confirmed = await this.confirmService.confirm({
+        title: '¿Cerrar la partida?',
+        message: 'Los jugadores que están esperando verán que la partida se ha cerrado.',
+        confirmText: 'Cerrar partida',
+        danger: true,
+      });
+
+      if (!confirmed) {
+        return;
+      }
+    }
+
+    // Al salir de la pantalla, ngOnDestroy cierra la partida en el servidor
+    await this.router.navigate(['/quizzes']);
   }
 
   // Ancho de cada barra de resultados, en proporción a los votos

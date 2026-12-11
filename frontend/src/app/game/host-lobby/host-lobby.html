@@ -38,7 +38,7 @@
           </ul>
 
           <div class="footer">
-            <a routerLink="/quizzes" class="btn">Cerrar partida</a>
+            <button type="button" class="btn" (click)="closeGame()">Cerrar partida</button>
             <button type="button" class="btn btn-primary"
                     (click)="startGame()" [disabled]="players().length === 0">
               Empezar partida

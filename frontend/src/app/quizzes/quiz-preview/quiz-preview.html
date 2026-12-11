@@ -1,0 +1,61 @@
+<a routerLink="/quizzes" [queryParams]="quiz()?.canEdit ? null : { tab: 'library' }" class="back">← Volver</a>
+@switch (status()) {
+  @case ('loading') {
+    <p class="hint">Cargando…</p>
+  }
+  @case ('error') {
+    <p class="error">No se ha podido cargar el quiz. Puede que sea privado o que ya no exista.</p>
+  }
+  @case ('ready') {
+    @if (quiz(); as q) {
+      <header class="page-header">
+        <div>
+          <h1>{{ q.title }}</h1>
+          @if (q.description) {
+            <p class="hint">{{ q.description }}</p>
+          }
+          <p class="hint">{{ q.questions.length }} preguntas</p>
+        </div>
+
+        <div class="actions">
+          <a class="btn btn-primary" [routerLink]="['/host', q.id]">▶ Jugar</a>
+          @if (q.canEdit) {
+            <a class="btn" [routerLink]="['/quizzes', q.id, 'edit']">Editar</a>
+          } @else {
+            <button type="button" class="btn btn-accent" (click)="copy()" [disabled]="copying()">
+              {{ copying() ? 'Copiando…' : 'Copiar a mis quizzes' }}
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (copyError()) {
+        <p class="error">No se ha podido copiar el quiz. Inténtalo de nuevo.</p>
+      }
+
+      <ol class="questions">
+        @for (question of q.questions; track $index) {
+          <li class="card question">
+            <div class="question-head">
+              <span class="number">{{ $index + 1 }}</span>
+              <h2>{{ question.text }}</h2>
+              <span class="time">⏱ {{ question.timeLimitSeconds }} s</span>
+            </div>
+
+            <ul class="options">
+              @for (option of question.options; track $index) {
+                <li [class.correct]="option.isCorrect">
+                  <span class="letter">{{ letters[$index] }}</span>
+                  <span>{{ option.text }}</span>
+                  @if (option.isCorrect) {
+                    <span class="check">✓</span>
+                  }
+                </li>
+              }
+            </ul>
+          </li>
+        }
+      </ol>
+    }
+  }
+}

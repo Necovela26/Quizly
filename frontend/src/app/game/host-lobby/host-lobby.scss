@@ -14,7 +14,7 @@
 .quiz-title {
   margin: 0 0 1.5rem;
   font-size: 1.25rem;
-  color: #555b70;
+  color: var(--color-text-muted);
 }
 
 .join-info {
@@ -24,7 +24,7 @@
   gap: 2rem;
   padding: 1.5rem;
   margin-bottom: 2rem;
-  background: #5b4cdb;
+  background: var(--color-primary);
   border-radius: 16px;
   color: white;
 
@@ -94,14 +94,14 @@
 .player {
   padding: 0.5rem 1.25rem;
   background: white;
-  border: 1px solid #e3e6ef;
+  border: 1px solid var(--color-border);
   border-radius: 999px;
   font-weight: 600;
   animation: pop-in 0.3s ease-out;
 }
 
 .waiting {
-  color: #8a90a6;
+  color: var(--color-text-muted);
 }
 
 // ===== Pregunta =====
@@ -111,7 +111,7 @@
   justify-content: space-between;
   align-items: center;
   font-weight: 600;
-  color: #555b70;
+  color: var(--color-text-muted);
 }
 
 .countdown {
@@ -120,7 +120,7 @@
   align-items: center;
   width: 4.5rem;
   height: 4.5rem;
-  background: #5b4cdb;
+  background: var(--color-primary);
   border-radius: 50%;
   color: white;
   font-size: 2rem;
@@ -208,7 +208,7 @@
 }
 
 .check {
-  color: #2ecc71;
+  color: var(--color-success);
   font-size: 1.4rem;
   font-weight: 800;
 }
@@ -228,7 +228,7 @@
     justify-content: space-between;
     padding: 0.6rem 0.75rem;
     background: white;
-    border-bottom: 1px solid #e3e6ef;
+    border-bottom: 1px solid var(--color-border);
     font-weight: 600;
 
     &:first-child {

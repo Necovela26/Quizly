@@ -1,13 +1,15 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { environment } from '../../environments/environment';
 import { AnswerCount, GameCreated, GameEnded, GamePhase, GameQuestion, GameState,
   JoinGameResult, MyAnswer, Player, PlayerResult, QuestionResults, RankingEntry,
 } from './game.models';
+import { AuthService } from '../core/auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class GameHubService {
   private connection?: HubConnection;
+  private readonly auth = inject(AuthService);
 
   // Estado que llega del servidor en tiempo real
   readonly players = signal<Player[]>([]);
@@ -57,6 +59,12 @@ export class GameHubService {
       }
   }
 
+  async leaveGame(): Promise<void> {
+    if (this.connection?.state === HubConnectionState.Connected) {
+      await this.connection.invoke('LeaveGame');
+    }
+  }
+
   async startGame(): Promise<void> {
     await this.requireConnection().invoke('StartGame');
   }
@@ -88,7 +96,10 @@ export class GameHubService {
     }
 
     const connection = new HubConnectionBuilder()
-      .withUrl(`${environment.apiUrl}/hubs/game`)
+      .withUrl(`${environment.apiUrl}/hubs/game`, {
+        // El creador se identifica; los jugadores no tienen token y entran igual
+        accessTokenFactory: async () => (await this.auth.getValidAccessToken()) ?? '',
+      })
       .configureLogging(LogLevel.Warning)
       .build();
 

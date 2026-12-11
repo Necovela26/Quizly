@@ -4,6 +4,7 @@ import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Va
 import { Router, RouterLink } from '@angular/router';
 import { QuizService } from '../quiz.service';
 import { Difficulty, GenerateQuizRequest, Quiz, QuizRequest } from '../quiz.models';
+import { ConfirmService } from '../../core/confirm.service';
 
 const OPTIONS_PER_QUESTION = 4;
 const DEFAULT_TIME_LIMIT = 20;
@@ -28,9 +29,15 @@ export class QuizEditor implements OnInit {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly quizService = inject(QuizService);
   private readonly router = inject(Router);
+  private readonly confirmService = inject(ConfirmService);
+  protected readonly isPublic = signal(false);
+  
 
   // Llega solo desde la URL /quizzes/:id/edit (gracias a withComponentInputBinding)
   readonly id = input<string>();
+
+  // Llega de /quizzes/new?ai=1 (botón "Crear con IA")
+  readonly ai = input<string>();
 
   protected readonly isEdit = computed(() => this.id() !== undefined);
   protected readonly loading = signal(false);
@@ -64,6 +71,10 @@ export class QuizEditor implements OnInit {
   }
 
   ngOnInit(): void {
+
+    if (this.ai()) {
+      this.aiPanelOpen.set(true);
+    }
     const id = this.id();
 
     if (id) {
@@ -130,15 +141,22 @@ export class QuizEditor implements OnInit {
 
     // ===== Generar con IA =====
 
-  protected generateWithAi(): void {
+  protected async generateWithAi(): Promise<void> {
     if (this.aiForm.invalid) {
       this.aiForm.markAllAsTouched();
       return;
     }
 
-    if (this.hasContent() &&
-        !confirm('Las preguntas que has escrito se sustituirán por las generadas. ¿Continuar?')) {
-      return;
+    if (this.hasContent()) {
+      const confirmed = await this.confirmService.confirm({
+        title: '¿Sustituir las preguntas?',
+        message: 'Las preguntas que has escrito se sustituirán por las que genere la IA.',
+        confirmText: 'Sustituir',
+      });
+
+      if (!confirmed) {
+        return;
+      }
     }
 
     const value = this.aiForm.getRawValue();
@@ -220,10 +238,11 @@ export class QuizEditor implements OnInit {
   }
 
     private fillForm(quiz: QuizRequest): void {
-    this.form.patchValue({
-      title: quiz.title,
-      description: quiz.description ?? '',
-    });
+      this.isPublic.set(quiz.isPublic ?? false);
+      this.form.patchValue({
+        title: quiz.title,
+        description: quiz.description ?? '',
+      });
 
     this.questions.clear();
     for (const question of quiz.questions) {
@@ -242,6 +261,7 @@ export class QuizEditor implements OnInit {
     return {
       title: value.title.trim(),
       description: value.description.trim() || null,
+      isPublic: this.isPublic(),
       questions: value.questions.map(question => ({
         text: question.text.trim(),
         timeLimitSeconds: question.timeLimitSeconds,

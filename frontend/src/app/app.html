@@ -1,20 +1,43 @@
 <header class="app-header">
-  <a routerLink="/quizzes" class="logo">Quizly</a>
+  <a routerLink="/quizzes" class="logo">
+    <img src="logo.png" alt="" class="logo-icon" />
+    <span>Quizly</span>
+  </a>
 
-  <nav class="nav">
-    <a routerLink="/quizzes" routerLinkActive="active" class="nav-link">Mis quizzes</a>
-    <a routerLink="/play" class="btn btn-primary">Unirse a una partida</a>
-  </nav>
-
-  <span class="status" [class]="state()">
-    @switch (state()) {
-      @case ('checking') { Comprobando conexión… }
-      @case ('connected') { Conectado ✅ }
-      @case ('error') { Sin conexión con el servidor ❌ }
+    <nav class="nav">
+    @if (auth.isLoggedIn()) {
+      <a routerLink="/quizzes" routerLinkActive="active" class="nav-link">Mis quizzes</a>
     }
-  </span>
+
+    <a routerLink="/play" routerLinkActive="is-current" class="btn btn-primary join-button">
+      Unirse a una partida
+    </a>
+
+    @if (auth.isLoggedIn()) {
+      <span class="user-email">{{ auth.email() }}</span>
+      <button type="button" class="nav-link logout" (click)="auth.logout()">Cerrar sesión</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active" class="nav-link">Iniciar sesión</a>
+    }
+  </nav>
 </header>
+
+@switch (serverStatus()) {
+  @case ('waking') {
+    <div class="wake-banner" role="status">
+      <span class="wake-spinner" aria-hidden="true"></span>
+      Despertando el servidor… La primera visita puede tardar hasta un minuto.
+    </div>
+  }
+  @case ('offline') {
+    <div class="connection-warning" role="alert">
+      ⚠️ No hay conexión con el servidor. Comprueba tu conexión o inténtalo más tarde.
+    </div>
+  }
+}
 
 <main class="app-main">
   <router-outlet />
 </main>
+
+<app-confirm-dialog />

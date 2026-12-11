@@ -1,23 +1,24 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { HealthService } from './core/health.service';
-
-type ConnectionState = 'checking' | 'connected' | 'error';
+import { AuthService } from './core/auth.service';
+import { ConfirmDialog } from './core/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ConfirmDialog],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App implements OnInit {
-  private readonly healthService = inject(HealthService);
-  protected readonly state = signal<ConnectionState>('checking');
+export class App {
+  private readonly health = inject(HealthService);
+  protected readonly auth = inject(AuthService);
 
-  ngOnInit(): void {
-    this.healthService.check().subscribe({
-      next: () => this.state.set('connected'),
-      error: () => this.state.set('error'),
-    });
+  // Estado de la API: checking, online, waking u offline
+  protected readonly serverStatus = this.health.status;
+
+  constructor() {
+    // Comprueba la API al abrir la web y, si está dormida, espera a que despierte
+    this.health.waitUntilOnline();
   }
 }

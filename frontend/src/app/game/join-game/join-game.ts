@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GameHubService, hubErrorMessage } from '../game-hub.service';
 import { JoinGameResult } from '../game.models';
 import { Podium } from '../podium/podium';
+import { ConfirmService } from '../../core/confirm.service';
 
 const STORAGE_KEY = 'quizly.playerGame';
 
@@ -19,6 +20,7 @@ interface SavedPlayerGame {
 })
 export class JoinGame implements OnInit, OnDestroy {
   private readonly gameHub = inject(GameHubService);
+  private readonly confirmService = inject(ConfirmService);
   private readonly fb = inject(FormBuilder).nonNullable;
   // Llega del enlace /play?code=482915
   readonly code = input<string>();
@@ -119,17 +121,35 @@ export class JoinGame implements OnInit, OnDestroy {
     }
   }
 
+  // El botón "Salir de la partida" pide confirmación antes
+  protected async confirmLeave(): Promise<void> {
+    const inLobby = this.phase() === 'lobby';
+
+    const confirmed = await this.confirmService.confirm({
+      title: '¿Salir de la partida?',
+      message: inLobby
+        ? 'Saldrás de la sala de espera.'
+        : 'Conservarás tus puntos en la clasificación, pero no podrás seguir respondiendo.',
+      confirmText: 'Salir',
+      danger: true,
+    });
+
+    if (confirmed) {
+      await this.leave();
+    }
+  }
+
   protected async leave(): Promise<void> {
     this.clearSavedGame();
+    await this.gameHub.leaveGame();
     await this.gameHub.disconnect();
     this.joined.set(null);
     this.form.controls.code.reset();
   }
 
   ngOnDestroy(): void {
-    // Salir de la pantalla dentro de la app = irse de la partida a propósito
     this.clearSavedGame();
-    this.gameHub.disconnect();
+    this.gameHub.leaveGame().finally(() => this.gameHub.disconnect());
   }
 
   // ===== sessionStorage =====

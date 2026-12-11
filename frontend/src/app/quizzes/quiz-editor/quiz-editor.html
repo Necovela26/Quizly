@@ -94,6 +94,26 @@
           <span>Descripción (opcional)</span>
           <textarea formControlName="description" rows="2"></textarea>
         </label>
+
+        <!-- ===== Visibilidad ===== -->
+        <div class="visibility">
+          <label class="switch">
+            <input #publicToggle type="checkbox" role="switch"
+                  [checked]="isPublic()"
+                  (change)="isPublic.set(publicToggle.checked)">
+            <span class="slider" aria-hidden="true"></span>
+            <span class="switch-text">
+              <strong>{{ isPublic() ? '🌍 Público' : '🔒 Privado' }}</strong>
+              <small class="hint">
+                @if (isPublic()) {
+                  Cualquier usuario con cuenta podrá verlo, jugarlo y copiarlo. Solo tú podrás editarlo.
+                } @else {
+                  Solo tú lo ves. El resto de usuarios pueden jugarlo igual cuando lances la partida.
+                }
+              </small>
+            </span>
+          </label>
+        </div>
       </div>
 
       <!-- Preguntas -->

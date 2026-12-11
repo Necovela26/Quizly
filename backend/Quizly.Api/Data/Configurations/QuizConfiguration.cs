@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Quizly.Api.Domain;
+using Microsoft.AspNetCore.Identity;
 
 namespace Quizly.Api.Data.Configurations;
 
@@ -15,5 +16,14 @@ public class QuizConfiguration : IEntityTypeConfiguration<Quiz>
                .WithOne()
                .HasForeignKey(q => q.QuizId)
                .OnDelete(DeleteBehavior.Cascade);
+
+        
+        builder.HasOne<IdentityUser>()
+               .WithMany()
+               .HasForeignKey(q => q.OwnerId)
+               .OnDelete(DeleteBehavior.Cascade);
+
+        
+        builder.HasIndex(q => q.IsPublic);
     }
 }

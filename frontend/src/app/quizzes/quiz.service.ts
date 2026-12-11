@@ -9,8 +9,19 @@ export class QuizService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/api/quizzes`;
 
-  getAll() {
-    return this.http.get<QuizSummary[]>(this.baseUrl);
+  // Los quizzes del creador que ha iniciado sesión
+  getMine() {
+    return this.http.get<QuizSummary[]>(`${this.baseUrl}/mine`);
+  }
+
+  // Quizzes públicos de todos los profes y los oficiales de Quizly
+  getPublic() {
+    return this.http.get<QuizSummary[]>(`${this.baseUrl}/public`);
+  }
+
+  // Crea una copia privada en "Mis quizzes" y la devuelve
+  copy(id: string) {
+    return this.http.post<Quiz>(`${this.baseUrl}/${id}/copy`, null);
   }
 
   getById(id: string) {

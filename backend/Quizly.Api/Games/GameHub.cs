@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Quizly.Api.Data;
+using Microsoft.AspNetCore.Authorization;
+using Quizly.Api.Quizzes;
 
 namespace Quizly.Api.Games;
 
@@ -8,10 +10,14 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
 {
     // ===== Sala de espera =====
 
+    [Authorize]
     public async Task<GameCreatedResponse> CreateGame(Guid quizId)
     {
+        var userId = Context.UserIdentifier!;
+
         var quiz = await db.Quizzes
             .AsNoTracking()
+            .Where(QuizAccess.VisibleTo(userId))
             .Where(q => q.Id == quizId)
             .Select(q => new { q.Id, q.Title })
             .FirstOrDefaultAsync();
@@ -40,6 +46,7 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
 
     // ===== Reconexiones =====
 
+    [Authorize]
     public async Task<GameCreatedResponse> ReconnectHost(string code, Guid hostToken)
     {
         var session = RunGameAction(() =>
@@ -73,6 +80,17 @@ public class GameHub(GameManager gameManager, QuizlyDbContext db, GameNotifier n
 
         if (session is not null)
             await notifier.GameClosed(session, "El anfitrión ha cerrado la partida.");
+    }
+
+    public async Task LeaveGame()
+    {
+        var session = gameManager.LeaveGame(Context.ConnectionId);
+
+        if (session is not null)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(session.Code));
+            await notifier.PlayersChanged(session);
+        }
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

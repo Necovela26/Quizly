@@ -8,4 +8,8 @@ public class Quiz
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public List<Question> Questions { get; set; } = [];
+
+    public string? OwnerId { get; set; }
+
+    public bool IsPublic { get; set; }
 }
