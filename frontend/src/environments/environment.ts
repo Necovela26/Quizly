@@ -1,3 +1,3 @@
 export const environment = {
-  apiUrl: '',
+  apiUrl: 'https://quizly-api-wrd8.onrender.com',
 };
