@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -96,6 +97,9 @@ builder.Services
         options.Password.RequireUppercase = false;
     })
     .AddEntityFrameworkStores<QuizlyDbContext>();
+
+// Guarda en la base de datos las claves que cifran los tokens
+builder.Services.AddDataProtection().PersistKeysToDbContext<QuizlyDbContext>().SetApplicationName("Quizly");
 
 // SignalR: en los WebSockets el navegador no puede enviar la cabecera Authorization,
 // así que el token llega en la URL (?access_token=...) y lo leemos de ahí
