@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +78,13 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 // Cuentas de ASP.NET Identity
 builder.Services.AddAuthorization();
 builder.Services
@@ -114,17 +122,18 @@ builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o
 
 var app = builder.Build();
 
-// ===== 2. PROCESAMIENTO DE PETICIONES (después de Build) =====
-
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
 
-    using var scope = app.Services.CreateScope();
+using (var scope = app.Services.CreateScope())
+{
     var db = scope.ServiceProvider.GetRequiredService<QuizlyDbContext>();
     await db.Database.MigrateAsync();
 }
 
+app.UseForwardedHeaders();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
