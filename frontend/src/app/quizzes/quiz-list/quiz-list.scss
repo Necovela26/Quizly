@@ -174,3 +174,35 @@
   gap: 0.75rem;
   margin-top: 1.25rem;
 }
+
+// ===== Pestañas =====
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 1.5rem 0 1.25rem;
+  border-bottom: 2px solid #ece8f3;
+}
+
+.tab {
+  padding: 0.6rem 1rem;
+  margin-bottom: -2px; // para que la raya activa tape la gris
+  border-bottom: 3px solid transparent;
+  color: #6b6480;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.15s, border-color 0.15s;
+
+  &:hover {
+    color: var(--color-primary);
+  }
+
+  &.active {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+  }
+}
+
+.chip-official {
+  background: var(--color-primary);
+  color: #fff;
+}

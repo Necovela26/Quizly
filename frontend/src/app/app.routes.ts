@@ -51,5 +51,13 @@ export const routes: Routes = [
     loadComponent: () => import('./game/join-game/join-game').then(m => m.JoinGame),
   },
 
+  {
+    path: 'quizzes/:id/preview',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./quizzes/quiz-preview/quiz-preview').then(m => m.QuizPreview),
+    title: 'Vista previa',
+  },
+
   { path: '**', redirectTo: 'quizzes' },
 ];

@@ -12,6 +12,20 @@
     </div>
   </div>
 
+  <!-- ===== Pestañas ===== -->
+  <nav class="tabs" aria-label="Tipo de quizzes">
+    <a routerLink="/quizzes" class="tab"
+       [class.active]="activeTab() === 'mine'"
+       [attr.aria-current]="activeTab() === 'mine' ? 'page' : null">
+      Mis quizzes
+    </a>
+    <a routerLink="/quizzes" [queryParams]="{ tab: 'library' }" class="tab"
+       [class.active]="activeTab() === 'library'"
+       [attr.aria-current]="activeTab() === 'library' ? 'page' : null">
+      📚 Biblioteca
+    </a>
+  </nav>
+
   @if (loading()) {
     <!-- ===== Cargando ===== -->
     <div class="grid">
@@ -30,15 +44,23 @@
 
   } @else if (quizzes().length === 0) {
     <!-- ===== Vacío ===== -->
-    <div class="card state">
-      <p class="state-emoji">🎲</p>
-      <h2>Todavía no tienes quizzes</h2>
-      <p class="hint">Crea el primero a mano o deja que la IA te prepare un borrador en segundos.</p>
-      <div class="state-actions">
-        <a routerLink="/quizzes/new" [queryParams]="{ ai: 1 }" class="btn btn-accent">✨ Crear con IA</a>
-        <a routerLink="/quizzes/new" class="btn">+ Nuevo quiz</a>
+    @if (activeTab() === 'mine') {
+      <div class="card state">
+        <p class="state-emoji">🎲</p>
+        <h2>Todavía no tienes quizzes</h2>
+        <p class="hint">Crea el primero, deja que la IA te prepare un borrador o copia uno de la biblioteca.</p>
+        <div class="state-actions">
+          <a routerLink="/quizzes/new" [queryParams]="{ ai: 1 }" class="btn btn-accent">✨ Crear con IA</a>
+          <a routerLink="/quizzes" [queryParams]="{ tab: 'library' }" class="btn">📚 Ver la biblioteca</a>
+        </div>
       </div>
-    </div>
+    } @else {
+      <div class="card state">
+        <p class="state-emoji">📚</p>
+        <h2>La biblioteca está vacía</h2>
+        <p class="hint">Cuando un profe haga público uno de sus quizzes, aparecerá aquí.</p>
+      </div>
+    }
 
   } @else {
     <!-- ===== Quizzes ===== -->
@@ -52,14 +74,31 @@
             }
             <div class="meta">
               <span class="chip">📝 {{ quiz.questionCount }} {{ quiz.questionCount === 1 ? 'pregunta' : 'preguntas' }}</span>
+
+              @if (activeTab() === 'mine') {
+                @if (quiz.isPublic) {
+                  <span class="chip">🌍 Público</span>
+                }
+              } @else {
+                @if (quiz.isOfficial) {
+                  <span class="chip chip-official">⭐ Oficial</span>
+                } @else if (quiz.canEdit) {
+                  <span class="chip">👤 Tuyo</span>
+                }
+              }
             </div>
           </div>
 
           <div class="actions">
             <a [routerLink]="['/host', quiz.id]" class="btn btn-primary">▶ Jugar</a>
-            <a [routerLink]="['/quizzes', quiz.id, 'edit']" class="btn">Editar</a>
-            <button type="button" class="btn icon-button" (click)="delete(quiz)"
-                    aria-label="Borrar quiz" title="Borrar">🗑️</button>
+
+            @if (activeTab() === 'mine') {
+              <a [routerLink]="['/quizzes', quiz.id, 'edit']" class="btn">Editar</a>
+              <button type="button" class="btn icon-button" (click)="delete(quiz)"
+                      aria-label="Borrar quiz" title="Borrar">🗑️</button>
+            } @else {
+              <a [routerLink]="['/quizzes', quiz.id, 'preview']" class="btn">👀 Ver</a>
+            }
           </div>
         </article>
       }
