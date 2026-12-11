@@ -3,6 +3,30 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and the project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-11
+
+### Added
+- Accounts: register, log in and log out, with sessions refreshed automatically before they expire
+- Each quiz belongs to its creator: only the owner can edit or delete it
+- Public library: "Mis quizzes" and "Biblioteca" tabs, read-only preview and "Copiar a mis quizzes"
+- Public/private switch in the editor (private by default)
+- Official sample quizzes available to everyone in the library
+- "Despertando el servidor…" banner while the API wakes up, with automatic retries
+- Production deployment: Dockerfile, configuration through environment variables, API and web on Render, database on Neon
+- Gemini timeout configurable with `Gemini:TimeoutSeconds`
+- New logo, favicon, page titles and refreshed visual style
+- Game code shown in the player's waiting room, and a button to leave the game
+
+### Changed
+- Neutral wording: Quizly is for any group, not only classrooms
+- The AI avoids questions with disputed or changing answers
+- README rewritten as a project showcase with live demo and screenshots
+
+### Fixed
+- Unhandled errors return a ProblemDetails response with CORS headers instead of an empty 500
+- Quiz visibility is kept when editing a quiz
+
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
