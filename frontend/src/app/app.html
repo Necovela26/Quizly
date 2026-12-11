@@ -22,10 +22,18 @@
   </nav>
 </header>
 
-@if (state() === 'error') {
-  <div class="connection-warning" role="alert">
-    ⚠️ No hay conexión con el servidor. Comprueba tu conexión o inténtalo más tarde.
-  </div>
+@switch (serverStatus()) {
+  @case ('waking') {
+    <div class="wake-banner" role="status">
+      <span class="wake-spinner" aria-hidden="true"></span>
+      Despertando el servidor… La primera visita puede tardar hasta un minuto.
+    </div>
+  }
+  @case ('offline') {
+    <div class="connection-warning" role="alert">
+      ⚠️ No hay conexión con el servidor. Comprueba tu conexión o inténtalo más tarde.
+    </div>
+  }
 }
 
 <main class="app-main">
