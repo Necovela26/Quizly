@@ -20,6 +20,8 @@ builder.Services.AddDbContext<QuizlyDbContext>(options =>
            .UseAsyncSeeding(async (context, _, cancellationToken) =>
                await SampleQuizSeeder.SeedAsync(context, cancellationToken)));
 
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -31,8 +33,7 @@ builder.Services.AddCors(options =>
         }
         else
         {
-            // En producción, solo la web oficial (lo ajustaremos al desplegar)
-            policy.WithOrigins("http://localhost:4200");
+            policy.WithOrigins(allowedOrigins);
         }
 
         policy.AllowAnyHeader()
