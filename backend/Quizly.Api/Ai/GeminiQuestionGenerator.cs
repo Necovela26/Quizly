@@ -133,6 +133,7 @@ public class GeminiQuestionGenerator(
             - Vary the position of the correct answer between questions.
             - Double-check every fact and calculation: the marked answer must be correct.
             - Do not repeat questions.
+            - Only ask questions with one clearly correct answer that is widely accepted. Avoid disputed facts, opinions, and information that changes often.
             """;
     }
 
