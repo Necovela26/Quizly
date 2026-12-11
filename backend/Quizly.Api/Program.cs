@@ -1,12 +1,13 @@
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Quizly.Api.Ai;
 using Quizly.Api.Data;
 using Quizly.Api.Data.Seed;
 using Quizly.Api.Games;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
-using Quizly.Api.Ai;
-using Microsoft.AspNetCore.Authentication.BearerToken;
-using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -55,9 +56,10 @@ builder.Services.AddHostedService<QuestionTimer>();
 
 // IA: configuración y cliente HTTP para Gemini
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
-builder.Services.AddHttpClient<IQuestionGenerator, GeminiQuestionGenerator>(client =>
+builder.Services.AddHttpClient<IQuestionGenerator, GeminiQuestionGenerator>((services, client) =>
 {
-    client.Timeout = TimeSpan.FromSeconds(60);
+    var gemini = services.GetRequiredService<IOptions<GeminiOptions>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(gemini.TimeoutSeconds);
 });
 
 // Límite de peticiones: como mucho 5 generaciones por minuto y por IP
