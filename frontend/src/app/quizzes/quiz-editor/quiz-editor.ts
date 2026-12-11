@@ -261,6 +261,7 @@ export class QuizEditor implements OnInit {
     return {
       title: value.title.trim(),
       description: value.description.trim() || null,
+      isPublic: this.isPublic(),
       questions: value.questions.map(question => ({
         text: question.text.trim(),
         timeLimitSeconds: question.timeLimitSeconds,
